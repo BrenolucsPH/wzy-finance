@@ -41,8 +41,6 @@ The canonical schema is `db/vercel-schema.sql` plus `db/migrations/`. The migrat
 
 Use a new development database. Do not point this clone or its test helpers at the original deployment. Review SQL before applying it. Create additional migrations with `npm run db:generate -- descriptive_name`; never rewrite an applied migration.
 
-The Drizzle model is a partial typed projection, not a replacement for the canonical SQL migrations.
-
 ## 4. First user and administrator
 
 Create your own account through the application. No default user, administrator password or production ID is included. If administration is required, add that account's ID to the private `WZY_ADMIN_USER_IDS` configuration and restart the app. Enable authenticator 2FA before accessing administration. A profile email cannot grant administrator privileges.
@@ -56,7 +54,7 @@ Create your own account through the application. No default user, administrator 
 
 Leaving a provider unconfigured keeps its feature unavailable; this repository does not send real messages during automated QA or provision paid services automatically.
 
-Before hosting a fork, replace `privacidade@example.com` and the generic operator text in the privacy/settings screens with your own public contact, and review the privacy wording for your installation. The supplied text is a technical starting point, not a legal certification.
+Before hosting a fork, set `NEXT_PUBLIC_PRIVACY_CONTACT` to your own public address and rebuild, then review the privacy wording for your installation. While it is empty, the privacy screens show no contact. The supplied text is a technical starting point, not a legal certification.
 
 ## Common issues
 

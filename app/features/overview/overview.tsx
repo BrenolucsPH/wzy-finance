@@ -7,7 +7,7 @@ import {
   dueDate,
   localDate,
 } from "../../../lib/finance";
-import { Empty } from "../../components";
+import { Empty } from "../../ui/empty";
 import {
   isPaid,
   debtProgress,

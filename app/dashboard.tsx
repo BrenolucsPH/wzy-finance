@@ -25,11 +25,9 @@ import {
   Pin,
   PanelLeftClose,
   Plus,
-  ChevronDown,
   Moon,
   Sun,
   Bell,
-  Landmark,
   FileText,
   Menu,
   Search,
@@ -49,16 +47,15 @@ const Editor = dynamic(
   () => import("./features/transactions/entry-editor").then((m) => m.Editor),
   { loading: () => null },
 );
-import {
-  Overview,
-  Recurring,
-  Groups,
-  Accounts,
-  Plans,
-  Reports,
-  isPaid,
-  type Actions,
-} from "./views";
+import { Overview } from "./features/overview/overview";
+import { Recurring } from "./features/recurring/recurring";
+import { Groups } from "./features/groups/groups";
+import { Accounts } from "./features/accounts/accounts";
+import { Plans } from "./features/planning/plans";
+import { Reports } from "./features/reports/reports";
+import { isPaid, type Actions } from "./features/shared";
+import { MonthPicker } from "./ui/month-picker";
+import { formatMonth, searchable } from "../lib/format";
 import { PageSkeleton, Notification, Ripple } from "./motion-ui";
 const Security = dynamic(() => import("./settings").then((m) => m.Security), {
   loading: () => <PageSkeleton page="Configurações" />,
@@ -73,7 +70,7 @@ const Transactions = dynamic(
     ),
   { loading: () => <PageSkeleton page="Transações" /> },
 );
-import { Avatar } from "./account-center";
+import { Avatar } from "./ui/avatar";
 import {
   GettingStarted,
   ContextTip,
@@ -184,6 +181,12 @@ export default function Dashboard() {
     return () => window.removeEventListener("wzy-widgets", listener);
   }, []);
   const { page, navigate: changePage } = useNavigation();
+  useEffect(() => {
+    document.title =
+      page === "Visão geral"
+        ? "WZY | Suas finanças, em perspectiva"
+        : page + " | WZY";
+  }, [page]);
   const [month, setMonth] = useState(localDate().slice(0, 7));
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -326,8 +329,8 @@ export default function Dashboard() {
     void Promise.resolve().then(() => {
       if (!active) return;
       refresh();
-      const stored = localStorage.getItem("aurum-theme");
-      setDark(stored === "dark");
+      // O tema já foi decidido antes da primeira pintura, em layout.tsx.
+      setDark(document.documentElement.classList.contains("dark"));
       const params = new URLSearchParams(location.search);
       const invite = params.get("invite");
       if (invite) setInviteToken(invite);
@@ -360,7 +363,7 @@ export default function Dashboard() {
         /* A temporary network failure does not sign out a valid session. */
       }
     }
-    const timer = setInterval(checkAccess, 60000);
+    const timer = setInterval(checkAccess, 300000);
     window.addEventListener("focus", checkAccess);
     return () => {
       active = false;
@@ -374,6 +377,21 @@ export default function Dashboard() {
       flushSync(() => setDark(d));
       document.documentElement.classList.toggle("dark", d);
     });
+  }
+  function changeMonth(next: string) {
+    setMonth(next);
+    const url = new URL(location.href);
+    url.searchParams.set("month", next);
+    history.replaceState(null, "", url.pathname + url.search);
+  }
+  /** Volta à demonstração depois de sair ou de excluir a conta. */
+  function signedOut() {
+    setUser(null);
+    setEntries(demoData(localDate().slice(0, 7)));
+    setShown({ month, owner: null });
+    setMenuPreferences(normalizeNavigation(null));
+    setWidgets(["cash-flow", "upcoming", "transactions", "subscriptions"]);
+    navigate("Visão geral");
   }
   function navigate(s: string) {
     setMobile(false);
@@ -432,6 +450,7 @@ export default function Dashboard() {
       login();
       return;
     }
+    setPayError("");
     setDeletion(e);
   }
   function pay(e: Entry) {
@@ -520,10 +539,6 @@ export default function Dashboard() {
   const accounts = entries.filter(
     (e) => e.kind === "account" || e.kind === "card",
   );
-  const mon = new Date(shownMonth + "-02T12:00:00").toLocaleString("pt-BR", {
-    month: "long",
-    year: "numeric",
-  });
   const orderedNav = menuPreferences.sidebarOrder.map((label) =>
     nav.find((item) => item[0] === label)!,
   );
@@ -533,9 +548,7 @@ export default function Dashboard() {
   const remainingNav = orderedNav.filter(
     ([label]) =>
       !menuPreferences.sidebarPinned.includes(label) &&
-      label
-        .toLocaleLowerCase("pt-BR")
-        .includes(menuSearch.toLocaleLowerCase("pt-BR")),
+      searchable(label).includes(searchable(menuSearch.trim())),
   );
   const mobileNav = pinnedNav.length
     ? pinnedNav.slice(0, 3)
@@ -571,18 +584,6 @@ export default function Dashboard() {
           <HorseMark size={34} />
           <strong>WZY</strong>
         </div>
-        <button
-          className="space-picker"
-          onClick={() => navigate("Configurações")}
-        >
-          <span className="space-icon">
-            <Landmark size={18} />
-          </span>
-          <span>
-            Meu espaço<small>Finanças pessoais</small>
-          </span>
-          <ChevronDown size={16} />
-        </button>
         <nav aria-label="Menu principal">
           <Indicator />
           <label className="menu-search">
@@ -631,12 +632,13 @@ export default function Dashboard() {
               </button>
             </span>
           ))}
+          {!remainingNav.length && menuSearch.trim() && (
+            <p className="nav-empty" role="status">
+              Nenhuma ferramenta com esse nome.
+            </p>
+          )}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-tip">
-            <b>Mais clareza. Mais liberdade.</b>
-            <p>Cada escolha conta para o seu próximo passo.</p>
-          </div>
           <button
             onClick={() => navigate("Configurações")}
             title="Configurações"
@@ -741,19 +743,11 @@ export default function Dashboard() {
             {user && (
               <button
                 title="Sair da conta"
+                aria-label="Sair da conta"
                 onClick={async () => {
                   try {
                     await api("auth/logout", {});
-                    setUser(null);
-                    setEntries(demoData(month));
-                    setMenuPreferences(normalizeNavigation(null));
-                    setWidgets([
-                      "cash-flow",
-                      "upcoming",
-                      "transactions",
-                      "subscriptions",
-                    ]);
-                    navigate("Visão geral");
+                    signedOut();
                     notify("Você saiu da sua conta.");
                   } catch (e) {
                     notify((e as Error).message);
@@ -763,7 +757,13 @@ export default function Dashboard() {
                 <LogOut size={18} />
               </button>
             )}
-            <Avatar user={user} small />
+            <button
+              className="header-avatar"
+              aria-label={user ? "Abrir configurações da conta" : "Entrar"}
+              onClick={() => (user ? navigate("Configurações") : login())}
+            >
+              <Avatar user={user} small />
+            </button>
           </div>
         </header>
         <main id="conteudo" tabIndex={-1}>
@@ -774,28 +774,7 @@ export default function Dashboard() {
             </div>
             <div className="heading-actions">
               {page !== "Configurações" && page !== "Arquivos" && (
-                <label className="button period">
-                  <CalendarDays size={17} />
-                  <input
-                    type="month"
-                    aria-label="Mês de referência"
-                    value={month}
-                    min="2000-01"
-                    max="2100-12"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setMonth(e.target.value);
-                        const url = new URL(location.href);
-                        url.searchParams.set("month", e.target.value);
-                        history.replaceState(
-                          null,
-                          "",
-                          url.pathname + url.search,
-                        );
-                      }
-                    }}
-                  />
-                </label>
+                <MonthPicker value={month} onChange={changeMonth} />
               )}
               {kinds[page] && (
                 <button
@@ -947,13 +926,16 @@ export default function Dashboard() {
                   dark={dark}
                   setDark={theme}
                   notify={notify}
-                  entries={entries}
+                  onDeleted={(message) => {
+                    signedOut();
+                    notify(message);
+                  }}
                 />
               )}
             </div>
           )}
           <footer>
-            Um passo de cada vez. <span>Seu futuro agradece.</span>
+            <a href="/privacidade">Privacidade</a>
             <span className="footer-mark">WZY</span>
           </footer>
         </main>
@@ -1042,7 +1024,11 @@ export default function Dashboard() {
             Excluir <b>{deletion.name}</b>? Essa ação remove o registro e
             atualiza seus totais.
           </p>
-          {payError && <div className="form-error">{payError}</div>}
+          {payError && (
+            <div className="form-error" role="alert">
+              {payError}
+            </div>
+          )}
           <div className="form-actions">
             <button className="button" onClick={closeDelete}>
               Cancelar
@@ -1052,6 +1038,7 @@ export default function Dashboard() {
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
+                setPayError("");
                 try {
                   await api(
                     "records/" + encodeURIComponent(deletion.id),
@@ -1113,8 +1100,8 @@ export default function Dashboard() {
             }}
           >
             <p className="subtle">
-              Vencimento de {mon}. Uma despesa será registrada na conta
-              escolhida.
+              Vencimento de {formatMonth(shownMonth)}. Uma despesa será
+              registrada na conta escolhida.
             </p>
             <label>
               Conta do pagamento
@@ -1142,7 +1129,7 @@ export default function Dashboard() {
               <input
                 type="date"
                 name="date"
-                defaultValue={localDate()}
+                defaultValue={localDate(user?.timezone)}
                 required
               />
             </label>

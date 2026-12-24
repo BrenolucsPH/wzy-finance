@@ -1,6 +1,5 @@
 "use client";
 import { OperationsPanel } from "./features/admin/operations";
-/* eslint-disable @next/next/no-img-element -- Profile photos are private, already resized, and require the owner's session cookie. */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Camera,
@@ -19,7 +18,9 @@ import {
   Check,
   KeyRound,
 } from "lucide-react";
-import { Modal, type Person } from "./components";
+import { Modal } from "./ui/modal";
+import { Avatar } from "./ui/avatar";
+import { type Person } from "../lib/client";
 import { PageSkeleton, Ripple } from "./motion-ui";
 import { Indicator } from "./ui/motion";
 type Device = {
@@ -87,32 +88,6 @@ async function request<T>(
   if (!response.ok) throw new Error(data.error || "Não foi possível concluir.");
   return data;
 }
-export function Avatar({
-  user,
-  small = false,
-  large = false,
-}: {
-  user: Person | null;
-  small?: boolean;
-  large?: boolean;
-}) {
-  const [failedVersion, setFailedVersion] = useState<number>();
-  return (
-    <div
-      className={`avatar ${small ? "small" : ""} ${large ? "account-avatar" : ""}`}
-    >
-      {user?.avatarVersion && failedVersion !== user.avatarVersion ? (
-        <img
-          src={"/api/account/avatar?v=" + user.avatarVersion}
-          alt={"Foto de " + user.name}
-          onError={() => setFailedVersion(user.avatarVersion)}
-        />
-      ) : (
-        user?.name[0]?.toUpperCase() || <UserRound size={large ? 30 : 18} />
-      )}
-    </div>
-  );
-}
 const labels: Record<string, string> = {
   login_success: "Acesso confirmado",
   login_challenge: "Verificação de acesso solicitada",
@@ -124,6 +99,10 @@ const labels: Record<string, string> = {
   password_changed: "Senha alterada",
   mfa_enabled: "Verificação em duas etapas ativada",
   mfa_disabled: "Verificação em duas etapas desativada",
+  password_reset: "Senha redefinida pelo link de recuperação",
+  passkey_added: "Biometria ou chave de acesso cadastrada",
+  passkey_removed: "Biometria ou chave de acesso removida",
+  passkey_login: "Acesso com biometria ou chave",
   sessions_revoked: "Outros dispositivos desconectados",
   session_revoked: "Dispositivo desconectado",
   admin_suspended: "Conta suspensa pelo administrador",
@@ -132,18 +111,18 @@ const labels: Record<string, string> = {
   account_reactivated: "Sua conta foi reativada",
   admin_sessions_revoked: "Sessões encerradas pelo administrador",
 };
-const zones = [
-  "America/Sao_Paulo",
-  "America/Manaus",
-  "America/Belem",
-  "America/Fortaleza",
-  "America/Recife",
-  "America/Cuiaba",
-  "America/Rio_Branco",
-  "America/Noronha",
-  "Europe/Lisbon",
-  "UTC",
-];
+const zones: Record<string, string> = {
+  "America/Sao_Paulo": "Brasília, São Paulo e Sul",
+  "America/Manaus": "Manaus",
+  "America/Belem": "Belém",
+  "America/Fortaleza": "Fortaleza",
+  "America/Recife": "Recife",
+  "America/Cuiaba": "Cuiabá",
+  "America/Rio_Branco": "Rio Branco",
+  "America/Noronha": "Fernando de Noronha",
+  "Europe/Lisbon": "Lisboa",
+  UTC: "UTC",
+};
 function place(x: { city: string; region: string; country: string }) {
   return (
     [x.city, x.region, x.country].filter(Boolean).join(", ") ||
@@ -265,7 +244,6 @@ export function AccountCenter({
     <section className="account-center">
       <div className="account-intro">
         <div>
-          <p className="eyebrow">SEU ACESSO, SOB CONTROLE</p>
           <h2>Um espaço que é seu.</h2>
           <p>Cuide do seu perfil e acompanhe os acessos à sua conta.</p>
         </div>
@@ -428,14 +406,13 @@ export function AccountCenter({
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
                   >
-                    {Array.from(new Set([...zones, timezone])).map((z) => (
-                      <option key={z} value={z}>
-                        {z
-                          .replace("America/", "")
-                          .replace("Europe/", "")
-                          .replaceAll("_", " ")}
-                      </option>
-                    ))}
+                    {Array.from(new Set([...Object.keys(zones), timezone])).map(
+                      (z) => (
+                        <option key={z} value={z}>
+                          {zones[z] || z.replaceAll("_", " ")}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </label>
                 <p className="subtle">
@@ -748,7 +725,7 @@ export function AccountCenter({
     </section>
   );
 }
-export function AdminPanel({
+function AdminPanel({
   user,
   notify,
 }: {

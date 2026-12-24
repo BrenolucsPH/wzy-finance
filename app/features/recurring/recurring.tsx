@@ -10,7 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { money, dueDate, localDate } from "../../../lib/finance";
-import { Empty } from "../../components";
+import { Empty } from "../../ui/empty";
 import { isPaid, type Actions } from "../shared";
 export function Recurring(p: Actions) {
   const rows = useRef<HTMLElement>(null);

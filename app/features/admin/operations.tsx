@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "../../../lib/format";
 import { useEffect, useState } from "react";
 import { requestJSON } from "../../../lib/client";
 type Health = {
@@ -94,7 +95,7 @@ export function OperationsPanel() {
           {data.runs.map((r) => (
             <div className="preference-row" key={r.day}>
               <span>
-                <b>{r.day}</b> · {r.status}
+                <b>{formatDate(r.day)}</b> · {r.status}
               </span>
               <span>
                 {r.processed} concluídas · {r.failed} pendentes
@@ -148,7 +149,7 @@ export function OperationsPanel() {
             data.activation.map((a) => (
               <div className="preference-row" key={a.day + a.event}>
                 <span>
-                  {a.day} · {a.event}
+                  {formatDate(a.day)} · {a.event}
                 </span>
                 <b>{a.count}</b>
               </div>

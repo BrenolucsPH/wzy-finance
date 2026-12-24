@@ -14,9 +14,12 @@ import {
   UploadCloud,
   FileText,
 } from "lucide-react";
-import { api, Modal, type Person } from "./components";
+import { api, requestJSON, type Person } from "../lib/client";
+import { Modal } from "./ui/modal";
 import { PageSkeleton, Ripple } from "./motion-ui";
-import { type Entry } from "../lib/finance";
+import { localDate } from "../lib/finance";
+import { downloadBlob } from "../lib/exports";
+import { DeleteAccount } from "./features/account/delete-account";
 import { uploadAttachment } from "../lib/upload-client";
 import { AccountCenter } from "./account-center";
 export function Security({
@@ -27,7 +30,7 @@ export function Security({
   login,
   dark,
   setDark,
-  entries,
+  onDeleted,
 }: {
   user: Person | null;
   setUser: (u: Person | null) => void;
@@ -36,7 +39,7 @@ export function Security({
   login: () => void;
   dark: boolean;
   setDark: (d: boolean) => void;
-  entries: Entry[];
+  onDeleted: (message: string) => void;
 }) {
   const [servicesLoading, setServicesLoading] = useState(true);
   const [servicesError, setServicesError] = useState("");
@@ -50,6 +53,7 @@ export function Security({
   const [qr, setQr] = useState("");
   const [codes, setCodes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -88,17 +92,24 @@ export function Security({
       setBusy(false);
     }
   }
-  function backup() {
-    const data = { app: "WZY", exportedAt: new Date().toISOString(), entries };
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download =
-      "WZY-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-    a.click();
-    URL.revokeObjectURL(url);
+  async function backup() {
+    if (demo) {
+      login();
+      return;
+    }
+    setExporting(true);
+    try {
+      const data = await requestJSON<unknown>("finance/export");
+      downloadBlob(
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+        "WZY-copia-" + localDate(user?.timezone) + ".json",
+      );
+      notify("Sua cópia completa foi baixada.");
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
   }
   if (servicesLoading) return <PageSkeleton page="Configurações" />;
   return (
@@ -128,12 +139,6 @@ export function Security({
             </div>
           </div>
           <div className="account-details">
-            <span>
-              Nome <b>{user?.name || "Conta demonstração"}</b>
-            </span>
-            <span>
-              Email <b>{user?.email || "Entre para criar seu espaço"}</b>
-            </span>
             <span>
               Verificação em duas etapas{" "}
               <b className={user?.mfa ? "positive" : "warning"}>
@@ -216,7 +221,7 @@ export function Security({
             <Monitor size={23} />
             <div>
               <h2>Seu espaço</h2>
-              <p>Preferências, acesso e cópia dos dados.</p>
+              <p>Aparência, senha e cópia dos dados.</p>
             </div>
           </div>
           <div className="preference-row">
@@ -256,34 +261,11 @@ export function Security({
           </div>
           <div className="preference-row">
             <div>
-              <b>Sessões ativas</b>
-              <p>Encerre o acesso em outros dispositivos.</p>
-            </div>
-            <button
-              className="button"
-              onClick={async () => {
-                if (demo) {
-                  login();
-                  return;
-                }
-                try {
-                  const r = await api("auth/sessions-revoke", {});
-                  notify(r.message);
-                } catch (e) {
-                  notify((e as Error).message);
-                }
-              }}
-            >
-              Encerrar outras
-            </button>
-          </div>
-          <div className="preference-row">
-            <div>
               <b>Cópia dos dados</b>
-              <p>Exporte todos os seus registros em JSON.</p>
+              <p>Baixe perfil, registros e preferências em um arquivo JSON.</p>
             </div>
-            <button className="button" onClick={backup}>
-              <Download size={16} />
+            <button className="button" disabled={exporting} onClick={backup}>
+              {exporting ? <Ripple small /> : <Download size={16} />}
               Exportar
             </button>
           </div>
@@ -295,6 +277,9 @@ export function Security({
             dados.
           </div>
         </section>
+        {user && !user.isAdmin && (
+          <DeleteAccount user={user} onDeleted={onDeleted} />
+        )}
         {mode && (
           <Modal
             title={

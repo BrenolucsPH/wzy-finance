@@ -9,7 +9,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { Modal } from "./components";
+import { Modal } from "./ui/modal";
 import {
   normalizeNavigation,
   type NavigationPreferences,
@@ -36,7 +36,6 @@ export function GettingStarted({
     <section className="card getting-started" aria-label="Primeiros passos">
       <div className="guide-heading">
         <div>
-          <p className="eyebrow">COMECE POR AQUI</p>
           <h2>
             {account
               ? "Seu próximo passo."

@@ -1,5 +1,31 @@
 # Changelog
 
+## Full review: security, usability and cleanup — 2026-12-24
+
+Security
+
+- Private uploads work in the browser again: the content policy blocked the storage address used by the current client. The policy now lists only the storage endpoints in use.
+- Second-factor codes have an attempt limit per account, independent of the network address, and every accepted code is single use, including password recovery.
+- Password recovery answers in the same way and at the same speed whether or not the account exists, and is recorded in the account activity.
+- Opening a context for a database query takes one round trip instead of two. Session activity is written at most every five minutes.
+- Preview deployments no longer apply migrations.
+
+Features
+
+- People can delete their own account, with password, typed confirmation and second factor. Records are removed in one transaction and private files afterwards. Migration `0004` lets only that transaction remove protected movements.
+- Buttons for the previous and next month, a theme that follows the device on the first visit, a page for unknown addresses, proper application icons and a sharing image.
+- The settings copy now contains every record. It previously exported only what was on screen.
+
+Usability
+
+- Dates and months are shown in the Brazilian format in every table; menu search ignores accents and says when nothing matches; the profile photo opens the settings; each screen has its own browser title.
+- Removed the duplicated space button, tips and session controls. The privacy contact is configurable and no placeholder address is shown.
+
+Cleanup
+
+- Validated with 79 check groups, five of them new, and automated accessibility checks on every screen and tab, on desktop and phone sizes, in both themes.
+- Removed 23 unused packages, the unused component library, the vendored stylesheet, Tailwind, the partial Drizzle model and compatibility files. `npm audit` reports no known vulnerabilities, including development tools.
+
 ## Integration checks moved out of the deployment — 2026-12-24
 
 - The 74 check groups now run in GitHub Actions, against the optimized build and a disposable PostgreSQL. Deployments only apply migrations and compile the application.

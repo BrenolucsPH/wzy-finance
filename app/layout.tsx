@@ -8,24 +8,55 @@ const geist = localFont({
   variable: "--font-geist",
   display: "swap",
 });
+const title = "WZY | Suas finanças, em perspectiva",
+  description =
+    "Receitas, despesas, contas recorrentes e assinaturas compartilhadas em um só lugar.";
+/** Endereço público, usado nos links de compartilhamento. */
+function publicOrigin() {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  try {
+    return new URL(
+      process.env.APP_ORIGIN ||
+        (host ? "https://" + host : "http://localhost:3000"),
+    );
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
 export const metadata: Metadata = {
-  title: "WZY | Suas finanças, em perspectiva",
+  metadataBase: publicOrigin(),
+  title,
+  description,
   manifest: "/manifest.webmanifest",
-  description:
-    "Receitas, despesas, contas recorrentes e assinaturas compartilhadas em um só lugar.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-    apple: "/wzy-horse.png",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "48x48" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
   },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "WZY",
+    title,
+    description,
+    images: [{ url: "/icons/compartilhar.png", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ecf6f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1518" },
+  ],
 };
-// Aplica o tema escolhido antes da primeira pintura, para não piscar claro.
-const themeScript = `try{if(localStorage.getItem("aurum-theme")==="dark")document.documentElement.classList.add("dark")}catch{}`;
+// Decide o tema antes da primeira pintura, para não piscar: vale a escolha
+// salva e, na primeira visita, a preferência do aparelho.
+const themeScript = `try{const t=localStorage.getItem("aurum-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch{}`;
 export default async function RootLayout({
   children,
 }: Readonly<{

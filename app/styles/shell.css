@@ -43,37 +43,6 @@ main {
 .brand strong {
   font-weight: 750;
 }
-.space-picker {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 9px 12px 9px 9px;
-  border-radius: 18px;
-  background: var(--surface);
-  text-align: left;
-  font-weight: 600;
-}
-.space-picker > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.space-picker small {
-  display: block;
-  color: var(--faint);
-  font-size: 12px;
-  font-weight: 400;
-}
-.space-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: var(--noite-2);
-  color: var(--agua);
-}
 .sidebar nav {
   position: relative;
   flex: 1;
@@ -91,18 +60,21 @@ main {
 .nav-item-group {
   display: block;
 }
-.nav-label,
-.eyebrow {
+.nav-label {
   color: var(--faint);
   font-size: 13px;
   text-transform: lowercase;
 }
-.nav-label::first-letter,
-.eyebrow::first-letter {
+.nav-label::first-letter {
   text-transform: uppercase;
 }
 .nav-label {
   padding: 16px 12px 6px;
+}
+.nav-empty {
+  padding: 12px;
+  color: var(--faint);
+  font-size: 13px;
 }
 .menu-search,
 .search-box {
@@ -195,22 +167,6 @@ main {
 .sidebar-bottom {
   padding-top: 8px;
 }
-.sidebar-tip {
-  display: none;
-  margin-bottom: 10px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--surface);
-  font-size: 13px;
-}
-.sidebar-tip p {
-  color: var(--muted);
-}
-@media (min-width: 1001px) and (min-height: 1080px) {
-  .shell:not(.collapsed) .sidebar-tip {
-    display: block;
-  }
-}
 .sidebar-collapse svg {
   transition: transform 0.4s var(--ease);
 }
@@ -272,7 +228,6 @@ main {
   object-fit: cover;
 }
 .collapsed .brand strong,
-.collapsed .space-picker > :not(.space-icon),
 .collapsed .menu-search,
 .collapsed .nav-label,
 .collapsed .menu-pin,
@@ -282,13 +237,11 @@ main {
   display: none;
 }
 .collapsed .brand,
-.collapsed .space-picker,
 .collapsed .profile,
 .collapsed .sidebar nav button,
 .collapsed .sidebar-bottom > button {
   justify-content: center;
 }
-.collapsed .space-picker,
 .collapsed .profile {
   padding: 8px;
 }
@@ -357,8 +310,8 @@ main {
   border-radius: 50%;
   background: var(--warning);
 }
-.header-tools .avatar {
-  margin-left: 6px;
+.header-avatar {
+  margin-left: 2px;
 }
 .demo-badge {
   margin-right: 6px;
@@ -438,8 +391,12 @@ main {
   color: var(--accent);
   font-weight: 600;
 }
+main > footer a {
+  color: inherit;
+}
 main > footer {
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-top: 44px;
   padding-top: 20px;
@@ -551,7 +508,7 @@ main > footer {
   }
   .breadcrumb,
   .slash,
-  .header-tools .avatar {
+  .header-tools button.header-avatar {
     display: none;
   }
   .page-heading {
@@ -560,8 +517,14 @@ main > footer {
     gap: 18px;
     margin-bottom: 20px;
   }
+  .heading-actions {
+    flex-wrap: wrap;
+  }
   .heading-actions > * {
-    flex: 1;
+    flex: 1 0 auto;
+  }
+  .heading-actions .button {
+    white-space: nowrap;
   }
   .breadcrumb-wrap b {
     display: none;

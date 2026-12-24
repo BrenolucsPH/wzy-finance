@@ -51,12 +51,13 @@ The helper refuses any database that is not on the local machine.
 
 | Area | Examples |
 | --- | --- |
-| Authentication | HttpOnly sessions, same-origin writes, authenticator challenge and single-use recovery codes |
+| Authentication | HttpOnly sessions, same-origin writes, authenticator challenge, single-use recovery codes and attempt limits by account |
+| Account deletion | Password, typed confirmation and second factor; no row left in any table; other people untouched |
 | Authorization | Owner isolation, restricted administrator actions, group invitation identity and revocation |
 | Financial invariants | 2,000 exact-split cases, invoice cycles, fractional quantities, transfers and stale-write rejection |
 | Large histories | 5,000 synthetic transactions, complete aggregates and pagination without duplicates |
 | Recovery | Private file bytes, encrypted snapshots, remapped references and idempotent restore confirmation |
-| Browser | First-transaction onboarding, unique sidebar sections, custom order/pins, keyboard dialogs, themes, 390/412 px layouts and offline reconnection |
+| Browser | First-transaction onboarding, unique sidebar sections, custom order/pins, keyboard dialogs, themes, 390/412 px layouts, storage address allowed by the content policy and offline reconnection |
 
 The full suite currently reports 74 check groups. Assertions are grouped by behavior; this is not a coverage percentage. Screenshots in `docs/assets/` use demonstration data and are presentation assets, not screenshots of a user's finances.
 

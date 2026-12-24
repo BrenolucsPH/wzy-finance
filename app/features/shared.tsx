@@ -21,7 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { money, split, totals, balance, type Entry } from "../../lib/finance";
-import { Empty } from "../components";
+import { Empty } from "../ui/empty";
 export type Actions = {
   authenticated?: boolean;
   refresh?: () => Promise<void>;

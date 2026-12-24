@@ -1,13 +1,21 @@
 export const dynamic = "force-dynamic";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { privacyContact } from "../../lib/privacy-contact";
+export const metadata: Metadata = { title: "Privacidade | WZY" };
 export default function Privacy() {
   return (
     <main className="document-page">
       <h1>Privacidade no WZY</h1>
-      <p>Atualizada em 15 de outubro de 2026.</p>
+      <p>Atualizada em 24 de dezembro de 2026.</p>
       <p>
-        Responsável pelo tratamento: Operador desta instalação. Contato:{" "}
-        <a href="mailto:privacidade@example.com">privacidade@example.com</a>.
+        Responsável pelo tratamento: quem opera esta instalação do WZY.
+        {privacyContact && (
+          <>
+            {" "}
+            Contato: <a href={"mailto:" + privacyContact}>{privacyContact}</a>.
+          </>
+        )}
       </p>
       <h2>Dados e finalidades</h2>
       <p>
@@ -34,21 +42,30 @@ export default function Privacy() {
       </p>
       <h2>Armazenamento e retenção</h2>
       <p>
-        Registros e anexos permanecem enquanto necessários para sua conta.
-        Eventos de segurança e cópias financeiras são preservados até revisão de
-        retenção pelo responsável; não há exclusão automática por prazo neste
-        sistema. O cofre offline é opcional, criptografado com a senha local
-        escolhida por você e permanece no dispositivo até ser removido. A senha
-        local não pode ser recuperada pelo WZY.
+        Registros e anexos permanecem enquanto sua conta existir. Eventos de
+        segurança e cópias diárias são preservados até a exclusão da conta; não
+        há exclusão automática por prazo. O cofre offline é opcional,
+        criptografado com a senha local escolhida por você e permanece no
+        dispositivo até ser removido. A senha local não pode ser recuperada pelo
+        WZY.
+      </p>
+      <h2>Exclusão da conta</h2>
+      <p>
+        Em Configurações, você pode excluir sua conta a qualquer momento.
+        Perfil, registros, comprovantes, cópias diárias, dispositivos e eventos
+        de segurança são apagados, e a exclusão não pode ser desfeita. Cópias
+        técnicas criptografadas, feitas antes de mudanças na estrutura do banco,
+        podem conter dados antigos até serem revisadas pelo responsável.
       </p>
       <h2>Seus direitos</h2>
       <p>
-        Solicite confirmação de tratamento, acesso, correção, portabilidade,
-        informações sobre compartilhamento, oposição ou exclusão pelo contato
-        acima. A identidade será verificada antes de fornecer dados ou executar
-        uma exclusão. Retenções legalmente exigidas, quando aplicáveis, serão
-        explicadas no atendimento. Você pode exportar seus registros e desativar
-        notificações nas configurações.
+        Você pode acessar e corrigir seus dados no próprio WZY, levar uma cópia
+        completa em JSON ou ZIP, desativar notificações e métricas e excluir sua
+        conta.{" "}
+        {privacyContact
+          ? "Para confirmar tratamento, pedir informações sobre compartilhamento ou se opor a um uso, escreva para o contato acima. A identidade é verificada antes do atendimento."
+          : "Para outros pedidos, fale com quem opera esta instalação."}{" "}
+        Retenções exigidas por lei, quando houver, serão explicadas.
       </p>
       <h2>Métricas opcionais</h2>
       <p>
@@ -56,8 +73,7 @@ export default function Privacy() {
         identificador interno, o evento e o dia de uso e conclusão dos primeiros
         passos. Não incluímos descrições, valores financeiros ou conteúdo de
         perguntas. A opção começa desativada. Desativá-la interrompe a coleta
-        futura; você pode solicitar a exclusão dos dados já registrados pelo
-        canal de contato.
+        futura; o que já foi registrado sai junto com a exclusão da conta.
       </p>
       <h2>Preferências e notificações</h2>
       <p>

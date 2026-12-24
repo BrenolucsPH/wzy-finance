@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "../../../lib/format";
 import { useEffect, useRef, useState } from "react";
 import { api, type Person } from "../../../lib/client";
 import {
@@ -310,7 +311,7 @@ export function OfflineWorkspace({
                   .map((e) => (
                     <tr key={e.id}>
                       <td>{e.name}</td>
-                      <td>{e.date}</td>
+                      <td>{formatDate(e.date)}</td>
                       <td>{money(e.amount)}</td>
                       <td>
                         {!e.sourceId &&

@@ -7,7 +7,7 @@ import { InvoiceManager } from "./invoice-manager";
 import { CategoryManager } from "./category-manager";
 import { CreditCard, Plus, Trash2, Pencil, Wallet } from "lucide-react";
 import { money, balance } from "../../../lib/finance";
-import { Empty } from "../../components";
+import { Empty } from "../../ui/empty";
 import { type Actions } from "../shared";
 function AccountsList(p: Actions & { openInvoices: () => void }) {
   const accountGrid = useRef<HTMLDivElement>(null),

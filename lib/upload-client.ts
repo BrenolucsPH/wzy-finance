@@ -1,5 +1,5 @@
 "use client";
-import type { Attachment } from "../app/components";
+import type { Attachment } from "./client";
 async function request<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch("/api/uploads" + path, {
     method: "POST",

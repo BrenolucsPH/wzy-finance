@@ -28,9 +28,9 @@ import {
 } from "../lib/planning";
 import { PageSkeleton, Ripple } from "./motion-ui";
 import { exportExcel, exportPdf, downloadBlob } from "../lib/exports";
-import type { Actions } from "./views";
-import type { Person } from "./components";
-export { requestJSON as financeApi } from "../lib/client";
+import type { Actions } from "./features/shared";
+import type { Person } from "../lib/client";
+import { formatDate, formatMonth } from "../lib/format";
 import { requestJSON as financeApi } from "../lib/client";
 type HubProps = Actions & {
   user: Person | null;
@@ -169,7 +169,7 @@ export function PlanningHub(p: HubProps) {
                   <tbody>
                     {projection.items.map((e) => (
                       <tr key={e.id}>
-                        <td>{e.date}</td>
+                        <td>{formatDate(e.date)}</td>
                         <td>{e.name}</td>
                         <td className={e.type === "income" ? "positive" : ""}>
                           {e.type === "income" ? "+" : "−"} {money(e.adjusted)}
@@ -193,7 +193,9 @@ export function PlanningHub(p: HubProps) {
             <div className="hub-heading">
               <div>
                 <h2>Calendário financeiro</h2>
-                <p>Vencimentos e receitas pendentes em {p.month}.</p>
+                <p>
+                  Vencimentos e receitas pendentes em {formatMonth(p.month)}.
+                </p>
               </div>
               <CalendarDays size={25} />
             </div>
@@ -240,7 +242,9 @@ export function PlanningHub(p: HubProps) {
               <div className="hub-heading">
                 <div>
                   <h2>Orçamentos com sobra acumulada</h2>
-                  <p>Limites e alertas por categoria em {p.month}.</p>
+                  <p>
+                    Limites e alertas por categoria em {formatMonth(p.month)}.
+                  </p>
                 </div>
                 <button className="button" onClick={() => p.edit("budget")}>
                   <Plus size={16} />
@@ -340,7 +344,7 @@ export function HubTabs({
 }) {
   return <FeatureTabs values={values} value={value} onChange={onChange} />;
 }
-export function HubStat({
+function HubStat({
   title,
   value,
   warning = false,
@@ -461,7 +465,10 @@ export function IntelligenceHub(p: HubProps) {
             <div className="hub-heading">
               <div>
                 <h2>Os números contam uma história.</h2>
-                <p>Comparações automáticas dos lançamentos em {p.month}.</p>
+                <p>
+                  Comparações automáticas dos lançamentos em{" "}
+                  {formatMonth(p.month)}.
+                </p>
               </div>
               <Sparkles size={25} />
             </div>
@@ -496,7 +503,7 @@ export function IntelligenceHub(p: HubProps) {
                     {f.entry.name} · {money(f.entry.amount)}
                   </b>
                   <p>{f.message}</p>
-                  <small>{f.entry.date}</small>
+                  <small>{formatDate(f.entry.date)}</small>
                 </div>
                 <button
                   className="button"
@@ -623,7 +630,7 @@ export function IntelligenceHub(p: HubProps) {
           <>
             <h2>Seus dados, onde precisar.</h2>
             <p className="subtle">
-              Relatórios do período {p.month}, gerados no seu dispositivo.
+              Relatórios de {formatMonth(p.month)}, gerados no seu dispositivo.
             </p>
             <div className="hub-export-grid">
               <button
@@ -816,7 +823,7 @@ export function ReconciliationHub(p: HubProps) {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.index}>
-                      <td>{r.date}</td>
+                      <td>{formatDate(r.date)}</td>
                       <td>{r.name}</td>
                       <td>
                         {r.type === "expense" ? "−" : "+"}
@@ -840,7 +847,7 @@ export function ReconciliationHub(p: HubProps) {
                           <option value="new">Criar lançamento</option>
                           {r.candidates.map((c) => (
                             <option key={c.id} value={"match:" + c.id}>
-                              Conciliar: {c.name} ({c.date})
+                              Conciliar: {c.name} ({formatDate(c.date)})
                             </option>
                           ))}
                         </select>
@@ -1062,7 +1069,9 @@ export function CurrencyHub(p: HubProps) {
                     maximumFractionDigits: 6,
                   })}
                 </strong>
-                <small>Referência: {quote.date} · Frankfurter</small>
+                <small>
+                  Referência: {formatDate(quote.date)} · Frankfurter
+                </small>
               </div>
             )}
           </>

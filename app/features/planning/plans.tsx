@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { Ripple } from "../../motion-ui";
 import { money, parseMoney, type Entry } from "../../../lib/finance";
-import { Empty, Modal } from "../../components";
+import { Empty } from "../../ui/empty";
+import { Modal } from "../../ui/modal";
 import { isPaid, debtProgress, type Actions } from "../shared";
 export function Plans(
   p: Actions & {

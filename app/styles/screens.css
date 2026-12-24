@@ -933,6 +933,14 @@
 .account-id code {
   overflow-wrap: anywhere;
 }
+.delete-account {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
 .security-option,
 .preference-row {
   display: flex;

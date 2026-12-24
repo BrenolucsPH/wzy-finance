@@ -46,12 +46,13 @@ async function api(path, body) {
   return r.json();
 }
 await mkdir("test-results/browser", { recursive: true });
+const person = {
+  name: "Interface QA",
+  email: "browser-" + randomUUID() + "@example.test",
+  password: "QA-" + randomUUID(),
+};
 try {
-  await api("auth/register", {
-    name: "Interface QA",
-    email: "browser-" + randomUUID() + "@example.test",
-    password: "QA-" + randomUUID(),
-  });
+  await api("auth/register", person);
   await page.goto(base + "/?page=" + encodeURIComponent("Transações"));
   await page
     .getByRole("heading", { name: "Transações", exact: true })
@@ -132,6 +133,27 @@ try {
   ];
   assert.ok(csp?.includes("strict-dynamic"));
   assert.ok(csp?.includes("object-src 'none'"));
+  // O envio de arquivos sai do navegador direto para o armazenamento. A rede é
+  // simulada; a política de segurança que autoriza o endereço é a verdadeira.
+  await page.route("https://vercel.com/api/blob/**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: "{}",
+    }),
+  );
+  const reachable = await page.evaluate(async () => {
+    const reach = (url) =>
+      fetch(url).then(
+        () => true,
+        () => false,
+      );
+    return {
+      storage: await reach("https://vercel.com/api/blob/?pathname=teste"),
+      other: await reach("https://vercel.com/api/outro"),
+    };
+  });
+  assert.deepEqual(reachable, { storage: true, other: false });
   test(
     "The rendered application loads under the nonce-based content security policy",
   );
@@ -177,6 +199,16 @@ try {
   });
   test(
     "The transaction screen has no serious or critical automated accessibility violations in the tested state",
+  );
+  const month = page.getByLabel("Mês de referência");
+  const before = await month.inputValue();
+  await page.getByRole("button", { name: "Mês anterior" }).click();
+  await expect.poll(() => month.inputValue()).not.toBe(before);
+  assert.ok(page.url().includes("month=" + (await month.inputValue())));
+  await page.getByRole("button", { name: "Próximo mês" }).click();
+  await expect.poll(() => month.inputValue()).toBe(before);
+  test(
+    "The reference month moves with its own buttons, without the native calendar",
   );
   for (const width of [390, 412]) {
     await page.setViewportSize({ width, height: 844 });
@@ -261,7 +293,23 @@ try {
   test(
     "An encrypted vault queues a transaction without network and synchronizes it when connectivity returns",
   );
-  await api("auth/logout", {});
+  await page.goto(base + "/?page=" + encodeURIComponent("Configurações"));
+  await page.getByRole("button", { name: "Excluir conta" }).click();
+  const farewell = page.getByRole("dialog");
+  await farewell.getByLabel("Senha atual").fill(person.password);
+  await farewell.getByLabel("Digite EXCLUIR para confirmar").fill("excluir");
+  await farewell
+    .getByRole("button", { name: "Excluir definitivamente" })
+    .click();
+  await page.getByText("Demonstração · Entrar").waitFor();
+  const gone = await context.request.post(base + "/api/auth/login", {
+    headers: { Origin: origin },
+    data: { email: person.email, password: person.password },
+  });
+  assert.equal(gone.status(), 401);
+  test(
+    "A person can delete the account from the settings and returns to the demonstration",
+  );
   const login = await api("auth/login", {
     email:
       process.env.WZY_QA_BROWSER_ADMIN_EMAIL || process.env.WZY_QA_ADMIN_EMAIL,

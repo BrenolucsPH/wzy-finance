@@ -5,7 +5,8 @@ import { useListMotion } from "../../../hooks/use-list-motion";
 import { Check, Plus, Pencil, Users, Copy, CheckCheck } from "lucide-react";
 import { Ripple } from "../../motion-ui";
 import { money, groupSplit, type Entry } from "../../../lib/finance";
-import { Empty, Modal } from "../../components";
+import { Empty } from "../../ui/empty";
+import { Modal } from "../../ui/modal";
 import { ServiceIcon, type Actions } from "../shared";
 export function Groups(p: Actions) {
   const grid = useRef<HTMLDivElement>(null);

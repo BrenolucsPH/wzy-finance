@@ -8,12 +8,12 @@ The repository includes Vercel configuration but contains no link to the origina
 4. Run the full checks in your own staging environment. The migration gate fails closed if a required encrypted checkpoint cannot be saved and verified.
 5. Build for production and release only after checks succeed. Verify login, first transaction, totals, private uploads and administrator permissions.
 
-Preview deployments also apply migrations. Give them their own database, or keep them disabled, so an unfinished branch cannot change production data.
+Preview deployments do not apply migrations, so an unfinished branch cannot change the production schema. They still read and write the database they are configured with: give them their own, then set `WZY_PREVIEW_MIGRATIONS=1` for that environment, or keep previews disabled.
 
-Keep the runtime and direct database connections distinct where the provider requires it. Preserve the encryption key across releases. The versioned SQL migrations are canonical; the Drizzle schema is partial and must not overwrite them automatically.
+Keep the runtime and direct database connections distinct where the provider requires it. Preserve the encryption key across releases. The versioned SQL migrations are canonical.
 
 Scheduled tasks require your own `CRON_SECRET`. Set provider/device integrations explicitly; no service subscription is created by this code. Understand storage quotas and preserve recovery material outside the repository.
 
-The privacy/settings screens use generic operator/contact placeholders in this public snapshot. Configure your own public details and review privacy/retention requirements before inviting real users.
+Set `NEXT_PUBLIC_PRIVACY_CONTACT` to show your public contact on the privacy screens, and review privacy/retention requirements before inviting real users.
 
 Keep deployment credentials in protected provider/CI configuration, never in workflow source, artifacts, pull-request logs or screenshots. Public pull requests must not receive deployment secrets. A repository push is not authorization to migrate another installation's database.

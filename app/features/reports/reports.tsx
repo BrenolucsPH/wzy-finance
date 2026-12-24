@@ -1,7 +1,7 @@
 "use client";
 import { categorySpend } from "../../../lib/planning";
 import { money, totals, categories } from "../../../lib/finance";
-import { Empty } from "../../components";
+import { Empty } from "../../ui/empty";
 import { CashChart, type Actions } from "../shared";
 export function Reports(p: Actions) {
   const t = totals(p.entries, p.month);

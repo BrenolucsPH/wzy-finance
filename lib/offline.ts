@@ -1,5 +1,5 @@
 import type { Entry } from "./finance";
-import type { Person } from "../app/components";
+import type { Person } from "./client";
 export type OfflineSnapshot = {
   user: Person;
   entries: Entry[];

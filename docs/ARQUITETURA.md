@@ -13,7 +13,7 @@ O WZY usa um monólito modular em Next.js e PostgreSQL. O objetivo é manter uma
 | `db/vercel-schema.sql`, `db/migrations` | Esquema PostgreSQL canônico, migrações com versão e checksum |
 | `scripts/verify-*` | Verificações fora do runtime; usuários fictícios em esquema temporário |
 
-Os arquivos `components.tsx` e `views.tsx` preservam exports antigos durante a divisão em módulos. O modelo Drizzle é uma projeção tipada parcial; não deve gerar ou substituir automaticamente o esquema canônico. Migrações novas são SQL revisado, criadas por `npm run db:generate -- nome_da_mudanca` e aplicadas por `npm run db:migrate`.
+Migrações novas são SQL revisado, criadas por `npm run db:generate -- nome_da_mudanca` e aplicadas por `npm run db:migrate`.
 
 Dinheiro usa centavos inteiros com limites explícitos. Quantidades de investimentos usam oito casas e cálculo intermediário com BigInt. Transferências não são receitas ou consumo; compra e venda de ativos separam principal, taxas e rendimentos. Correções preservam a operação original.
 
@@ -22,6 +22,8 @@ Faturas congelam o ciclo ao fechar e exigem ajustes ou estornos posteriores. Dí
 O banco executa as consultas financeiras com um papel sem login e sem bypass de RLS. As tabelas de finanças verificam o proprietário no próprio PostgreSQL. Convites de grupos concedem acesso apenas ao grupo e ao participante aceito, sem expor contas bancárias do titular.
 
 O painel recebe entidades, até 100 lançamentos recentes e agregações completas. A listagem possui páginas de 50 registros. Exportações buscam todas as páginas do período; os totais não dependem da página visível. Carteiras estrangeiras exibem conversão datada, com fallback identificado quando a cotação falha.
+
+A exclusão da conta apaga os registros em uma única transação, a única que o banco autoriza a remover movimentos protegidos, e depois remove os arquivos privados. Contas de administrador não podem ser excluídas pela tela.
 
 O cofre offline é explícito: senha local separada, IndexedDB criptografado, fila persistida após cada envio e conflitos preservados para revisão. A troca de usuário bloqueia sincronização. Ele não promete atualizações bancárias offline nem desbloqueio sem a senha local.
 

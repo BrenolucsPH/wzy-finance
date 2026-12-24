@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "../../../lib/format";
 import { useEffect, useRef, useState } from "react";
 import { requestJSON } from "../../../lib/client";
 import { localDate, money, parseMoney } from "../../../lib/finance";
@@ -325,7 +326,7 @@ export function PortfolioManager(p: Actions) {
                 <tbody>
                   {selected.operations.map((o) => (
                     <tr key={o.id}>
-                      <td>{o.date}</td>
+                      <td>{formatDate(o.date)}</td>
                       <td>{labels[o.operation]}</td>
                       <td>{o.quantity}</td>
                       <td>{format(Number(o.price_cents))}</td>
@@ -381,7 +382,8 @@ export function PortfolioManager(p: Actions) {
                     )
                     .map((o) => (
                       <option key={o.id} value={o.id}>
-                        {o.date} · {labels[o.operation]} · {o.quantity}
+                        {formatDate(o.date)} · {labels[o.operation]} ·{" "}
+                        {o.quantity}
                       </option>
                     ))}
                 </select>

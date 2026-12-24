@@ -46,3 +46,7 @@ Nas configurações, edite perfil/foto, nomeie dispositivos e encerre sessões d
 O cofre offline é opcional e usa uma senha local separada. Habilite-o antes de ficar sem conexão. Alterações entram em uma fila; ao reconectar, acompanhe a sincronização e resolva conflitos explicitamente. A senha local não pode ser recuperada pelo servidor.
 
 Exporte os dados e, quando precisar de uma cópia independente dos comprovantes, baixe o ZIP completo. A restauração apresenta uma prévia e acrescenta registros com novos vínculos; não importa senhas, sessões ou permissões de compartilhamento.
+
+## Sair do WZY
+
+Em **Configurações**, **Excluir conta** apaga perfil, registros, comprovantes e cópias. Baixe antes o ZIP completo, porque não dá para desfazer. A confirmação pede sua senha, a palavra EXCLUIR e, com 2FA ativo, um código. Contas de administrador precisam perder essa permissão primeiro.

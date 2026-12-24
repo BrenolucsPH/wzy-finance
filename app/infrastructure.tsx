@@ -3,8 +3,10 @@ import { RestorePanel } from "./features/offline/restore-panel";
 import { OfflineWorkspace } from "./features/offline/workspace";
 import { useEffect, useState } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
-import { financeApi, HubTabs } from "./finance-hub";
-import { type Person } from "./components";
+import { HubTabs } from "./finance-hub";
+import { requestJSON as financeApi, type Person } from "../lib/client";
+import { formatDate } from "../lib/format";
+import { privacyContact } from "../lib/privacy-contact";
 import { downloadBlob, exportArchive } from "../lib/exports";
 import { type Entry } from "../lib/finance";
 
@@ -288,7 +290,7 @@ export function Infrastructure({
             </p>
             {backups.map((b) => (
               <div className="preference-row" key={b.day}>
-                <b>{b.day}</b>
+                <b>{formatDate(b.day)}</b>
                 <button
                   className="button"
                   disabled={busy}
@@ -425,17 +427,16 @@ export function Infrastructure({
                 }}
               />
             </label>
-            <p>
-              Responsável: Operador desta instalação.
-              <br />
-              <a href="mailto:privacidade@example.com">
-                privacidade@example.com
-              </a>
-            </p>
             <p className="subtle">
-              Você pode pedir acesso, correção, portabilidade ou exclusão dos
-              dados. Consulte a política para conhecer os dados tratados, os
-              fornecedores e os prazos de retenção.
+              Baixe uma cópia em Backups, corrija seus dados no perfil ou exclua
+              sua conta em Configurações.
+              {privacyContact && (
+                <>
+                  {" "}
+                  Para outros pedidos, escreva para{" "}
+                  <a href={"mailto:" + privacyContact}>{privacyContact}</a>.
+                </>
+              )}
             </p>
             <a
               className="button"
@@ -445,17 +446,12 @@ export function Infrastructure({
             >
               Política de privacidade
             </a>
-            <a
-              className="button"
-              href="mailto:privacidade@example.com?subject=WZY%20-%20Solicitação%20de%20privacidade"
-            >
-              Solicitar atendimento
-            </a>
-            <p className="subtle">
-              Não envie senhas ou códigos de autenticação. A confirmação de
-              identidade será feita pelo responsável antes de atender à
-              solicitação.
-            </p>
+            {privacyContact && (
+              <p className="subtle">
+                Não envie senhas ou códigos de autenticação. O responsável
+                confirma sua identidade antes de atender ao pedido.
+              </p>
+            )}
           </>
         )}
       </section>
