@@ -29,9 +29,23 @@ The helper starts its own PostgreSQL instance and Next.js server on loopback, cr
 
 To test an optimized build, run `npm run build:app`, followed by `node scripts/local-qa.mjs`. The helper requires free local ports 5173 and 64329. Do not run it against an existing application process or supply real user data.
 
+## Full integration suite — CI, Linux and macOS
+
+Every push and pull request runs the same suite in the `integration` job of `.github/workflows/quality.yml`, against the optimized build and a PostgreSQL container that is discarded with the job. To repeat it elsewhere, supply a disposable database whose user can create schemas and roles:
+
+```sh
+npx playwright install chromium
+npm run build:app
+WZY_QA_DATABASE_URL=postgresql://user@127.0.0.1:5432/postgres npm run test:integration
+```
+
+The helper refuses any database that is not on the local machine.
+
 ## Deployment checks
 
-`npm run build` is intentionally different: it applies reviewed migrations, compiles the app and runs the full provider integration suite using synthetic users and a temporary schema. It requires the full private configuration and schema/role permissions. Do not use a production database merely to try a fork.
+`npm run build` applies reviewed migrations and compiles the app. It no longer runs the integration suite, so publishing does not create test data in the deployment database. The `main` branch should therefore require the `quality` and `integration` checks before accepting changes.
+
+`npm run test:provider` runs the suite against the configured database and file provider, inside a temporary schema with synthetic users. Use it after `npm run build` when a change touches the database driver or file storage, which the isolated suite replaces with local equivalents. It requires the full private configuration and schema/role permissions. Do not use a production database merely to try a fork.
 
 ## Coverage
 

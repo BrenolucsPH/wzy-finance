@@ -100,9 +100,9 @@ npm run check         # lint, TypeScript and database-free invariant checks
 npm run build:app     # application compilation only; no database migration
 ```
 
-The full verification suite covers **72 check groups**, including 2,000 varied exact-split cases, 5,000 transactions, user isolation, concurrent edits, private files, restoration and mobile browser layouts. The initial application release passed these checks locally and in its deployment build. The public snapshot is separately checked; see [TESTING.md](docs/TESTING.md) for reproducible commands and the distinction between automated and physical-device coverage.
+The full verification suite covers **74 check groups**, including 2,000 varied exact-split cases, 5,000 transactions, user isolation, concurrent edits, private files, restoration and mobile browser layouts. It runs in GitHub Actions against a disposable PostgreSQL; see [TESTING.md](docs/TESTING.md) for reproducible commands and the distinction between automated and physical-device coverage.
 
-GitHub Actions runs publication checks, lint, types, pure tests, an application build and a production dependency audit. It does **not** receive deployment credentials or automatically publish this repository to the live service.
+GitHub Actions runs publication checks, lint, types, pure tests, an application build, a production dependency audit and the full integration suite. It does **not** receive deployment credentials. The live service is published by Vercel from the `main` branch.
 
 ## Current boundaries
 

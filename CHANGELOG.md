@@ -1,5 +1,11 @@
 # Changelog
 
+## Integration checks moved out of the deployment — 2026-12-24
+
+- The 74 check groups now run in GitHub Actions, against the optimized build and a disposable PostgreSQL. Deployments only apply migrations and compile the application.
+- Publishing no longer creates test schemas or synthetic users in the deployment database. `npm run test:provider` keeps the previous verification available on demand.
+- The local test helper accepts a supplied PostgreSQL on any system and refuses databases outside the local machine.
+
 ## Dependency security update — 2026-12-24
 
 - Updated Next.js from 16.3.8 to 16.5.3, which closes the published critical advisories, and refreshed the affected transitive packages. `npm audit --omit=dev` reports no known vulnerabilities.

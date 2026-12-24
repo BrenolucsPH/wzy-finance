@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/migrate-postgres.mjs && next build --webpack && node scripts/verify-build.mjs",
+    "build": "node scripts/migrate-postgres.mjs && next build --webpack",
     "start": "next start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "node scripts/new-migration.mjs",
@@ -15,6 +15,8 @@
     "test:unit": "node scripts/verify-pure.mjs",
     "check": "npm run lint && tsc --noEmit --incremental false && npm run test:unit",
     "test:local": "node scripts/local-qa.mjs --dev",
+    "test:integration": "node scripts/local-qa.mjs",
+    "test:provider": "node scripts/verify-build.mjs",
     "build:app": "next build --webpack",
     "check:secrets": "node scripts/check-secrets.mjs"
   },

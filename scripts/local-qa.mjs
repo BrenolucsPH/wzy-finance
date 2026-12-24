@@ -11,7 +11,14 @@ const root = resolve(import.meta.dirname, ".."),
   folder = join(root, ".qa-data", schema),
   data = join(folder, "postgres"),
   storage = join(folder, "storage"),
-  port = 64329;
+  port = 64329,
+  // A disposable PostgreSQL supplied by CI. Without it, the helper starts its own.
+  supplied = process.env.WZY_QA_DATABASE_URL;
+if (
+  supplied &&
+  !["127.0.0.1", "localhost", "[::1]"].includes(new URL(supplied).hostname)
+)
+  throw Error("WZY_QA_DATABASE_URL must point to a disposable local database.");
 if (
   !/^wzy_qa_[a-f0-9]{32}$/.test(schema) ||
   resolve(folder, "..") !== resolve(root, ".qa-data")
@@ -21,13 +28,16 @@ await mkdir(folder, { recursive: true });
 const password = randomBytes(24).toString("hex"),
   passwordFile = join(folder, "pg-password");
 await writeFile(passwordFile, password);
+const databaseUrl =
+  supplied ||
+  `postgresql://wzy_qa_owner:${password}@127.0.0.1:${port}/postgres`;
 const env = {
   ...process.env,
   WZY_LOCAL_QA: "1",
   WZY_TEST_SCHEMA: schema,
   WZY_QA_STORAGE_DIRECTORY: storage,
-  DATABASE_URL: `postgresql://wzy_qa_owner:${password}@127.0.0.1:${port}/postgres`,
-  DATABASE_URL_UNPOOLED: `postgresql://wzy_qa_owner:${password}@127.0.0.1:${port}/postgres`,
+  DATABASE_URL: databaseUrl,
+  DATABASE_URL_UNPOOLED: databaseUrl,
   AUTH_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   WZY_QA_FX: "1",
   CRON_SECRET: randomUUID(),
@@ -52,38 +62,40 @@ async function run(command, args, options = {}) {
 }
 let database, server, pg;
 try {
-  if (process.platform !== "win32")
-    throw Error(
-      "This standalone launcher currently uses the Windows QA binaries. CI can supply an isolated PostgreSQL service.",
+  if (!supplied) {
+    if (process.platform !== "win32")
+      throw Error(
+        "The bundled PostgreSQL is only available on Windows. Elsewhere, set WZY_QA_DATABASE_URL to a disposable local database.",
+      );
+    pg = await import(
+      pathToFileURL(
+        resolve(
+          root,
+          "../qa-tools/node_modules/@embedded-postgres/windows-x64/dist/index.js",
+        ),
+      ).href
     );
-  pg = await import(
-    pathToFileURL(
-      resolve(
-        root,
-        "../qa-tools/node_modules/@embedded-postgres/windows-x64/dist/index.js",
-      ),
-    ).href
-  );
-  await run(pg.initdb, [
-    "-D",
-    data,
-    "-U",
-    "wzy_qa_owner",
-    "--pwfile=" + passwordFile,
-    "--encoding=UTF8",
-    "--locale=C",
-    "--auth=scram-sha-256",
-  ]);
-  await run(pg.pg_ctl, [
-    "-D",
-    data,
-    "-l",
-    join(folder, "postgres.log"),
-    "-o",
-    "-h 127.0.0.1 -p " + port,
-    "-w",
-    "start",
-  ]);
+    await run(pg.initdb, [
+      "-D",
+      data,
+      "-U",
+      "wzy_qa_owner",
+      "--pwfile=" + passwordFile,
+      "--encoding=UTF8",
+      "--locale=C",
+      "--auth=scram-sha-256",
+    ]);
+    await run(pg.pg_ctl, [
+      "-D",
+      data,
+      "-l",
+      join(folder, "postgres.log"),
+      "-o",
+      "-h 127.0.0.1 -p " + port,
+      "-w",
+      "start",
+    ]);
+  }
   database = new Pool({ connectionString: env.DATABASE_URL, max: 2 });
   await database.query(`CREATE SCHEMA "${schema}"`);
   Object.assign(process.env, env);
