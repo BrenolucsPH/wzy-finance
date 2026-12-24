@@ -101,7 +101,10 @@ async function handle(req: Request) {
           result = { id: uploadId, pathname, token };
         } else if (action === "preview") {
           const b = parse(
-              z.object({ uploadId: id, attachments: z.record(id).default({}) }),
+              z.object({
+                uploadId: id,
+                attachments: z.record(z.string(), id).default({}),
+              }),
               body,
             ),
             upload = await db()

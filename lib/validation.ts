@@ -35,7 +35,9 @@ export const entrySchema = z
       .max(20)
       .refine((a) => new Set(a).size === a.length, "Participantes duplicados")
       .optional(),
-    memberWeights: z.record(z.number().int().min(1).max(100000)).optional(),
+    memberWeights: z
+      .record(z.string(), z.number().int().min(1).max(100000))
+      .optional(),
     payments: z
       .record(
         z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),

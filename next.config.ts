@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   agentRules: false,
+  experimental: { agentUpgrade: false },
+  // Usado só no navegador; no servidor, o pacote cita um SDK opcional da AWS.
+  serverExternalPackages: ["exceljs"],
   async headers() {
     return [
       {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Dependency security update — 2026-12-24
+
+- Updated Next.js from 16.3.8 to 16.5.3, which closes the published critical advisories, and refreshed the affected transitive packages. `npm audit --omit=dev` reports no known vulnerabilities.
+- Moved validation to Zod 4. Record schemas now declare their key type explicitly; accepted data is unchanged.
+- Pinned the fixed `unzipper` used by ExcelJS and kept ExcelJS out of the server bundle, since spreadsheets are generated in the browser.
+- Validated with the 74 check groups on Node.js 24, the production build and the static checks.
+
 ## Interface with the WZY brand identity — 2026-12-24
 
 - Replaced nine overlapping stylesheets with one set of tokens and five files in `app/styles/`, following the brand site: Geist typeface, mist and night surfaces, and water as the only highlight. Green and red are reserved for amounts and alerts.
