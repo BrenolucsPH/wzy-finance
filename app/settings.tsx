@@ -1,4 +1,5 @@
 "use client";
+import { Indicator } from "./ui/motion";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import {
@@ -224,6 +225,7 @@ export function Security({
               <p>Escolha o tema que combina com seu momento.</p>
             </div>
             <div className="segmented">
+              <Indicator />
               <button
                 className={!dark ? "selected" : ""}
                 onClick={() => setDark(false)}

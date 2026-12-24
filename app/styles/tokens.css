@@ -1,0 +1,73 @@
+/* Identidade WZY. Água é o único destaque; verde e vermelho só para dinheiro e alertas. */
+:root {
+  --noite: #0b1518;
+  --noite-2: #14262b;
+  --agua: #7efae9;
+  --nevoa: #ecf6f5;
+
+  --bg: var(--nevoa);
+  --surface: #fff;
+  --sunken: #f3f9f8;
+  --hover: #e0efed;
+  --text: var(--noite);
+  --muted: #3c5554;
+  --faint: #536d6b;
+  --line: #d9e7e5;
+  --field: #7d9694;
+  --accent: #08695d;
+  --solid: var(--noite);
+  --on-solid: var(--nevoa);
+  --solid-hover: var(--agua);
+  --on-solid-hover: var(--noite);
+
+  --positive: #00705e;
+  --positive-soft: #dcf3ee;
+  --warning: #9a441f;
+  --warning-soft: #fbeae2;
+  --negative: #b3261e;
+  --negative-soft: #fce8e6;
+  --chart-income: #008570;
+  --chart-expense: #bd5229;
+
+  --bone: #dcebe9;
+  --bone-light: #eef7f6;
+  --veil: #0b1518b8;
+  --lift: 0 18px 50px -18px #0b151847;
+
+  --radius: 26px;
+  --radius-small: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sidebar: 268px;
+  color-scheme: light;
+}
+.dark {
+  --bg: var(--noite);
+  --surface: #122226;
+  --sunken: #182c31;
+  --hover: #1d353a;
+  --text: var(--nevoa);
+  --muted: #b9d0d0;
+  --faint: #94adad;
+  --line: #22393e;
+  --field: #5f7a7a;
+  --accent: var(--agua);
+  --solid: var(--agua);
+  --on-solid: var(--noite);
+  --solid-hover: #fff;
+  --on-solid-hover: var(--noite);
+
+  --positive: #5fd9be;
+  --positive-soft: #143a37;
+  --warning: #f3a988;
+  --warning-soft: #3a2620;
+  --negative: #ff9f96;
+  --negative-soft: #3d2222;
+  --chart-income: #22b3a1;
+  --chart-expense: #e0785a;
+
+  --bone: #1c3237;
+  --bone-light: #284449;
+  --veil: #04090bcc;
+  --lift: 0 18px 50px -14px #000000b0;
+  color-scheme: dark;
+}

@@ -44,6 +44,6 @@ To test an optimized build, run `npm run build:app`, followed by `node scripts/l
 | Recovery | Private file bytes, encrypted snapshots, remapped references and idempotent restore confirmation |
 | Browser | First-transaction onboarding, unique sidebar sections, custom order/pins, keyboard dialogs, themes, 390/412 px layouts and offline reconnection |
 
-The full suite currently reports 72 check groups. Assertions are grouped by behavior; this is not a coverage percentage. Screenshots in `docs/assets/` use demonstration data and are presentation assets, not screenshots of a user's finances.
+The full suite currently reports 74 check groups. Assertions are grouped by behavior; this is not a coverage percentage. Screenshots in `docs/assets/` use demonstration data and are presentation assets, not screenshots of a user's finances.
 
 Physical iOS/Android testing, complete screen-reader audits, concurrent-user load tests, independent security review and legal assessment remain separate activities.

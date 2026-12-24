@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { Indicator } from "./motion";
 export function FeatureTabs({
   values,
   value,
@@ -33,6 +34,7 @@ export function FeatureTabs({
       role="tablist"
       aria-label={label}
     >
+      <Indicator />
       {values.map((v, i) => (
         <button
           key={v}

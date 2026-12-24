@@ -1,6 +1,8 @@
 "use client";
-import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { CellWall } from "../ui/brand";
+import { Money } from "../ui/motion";
+import { useListMotion } from "../../hooks/use-list-motion";
 import { FinancialHistory } from "./transactions/history";
 import {
   ArrowDownLeft,
@@ -11,6 +13,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  History as HistoryIcon,
   Music,
   Play,
   Trash2,
@@ -89,14 +92,18 @@ export function CashChart({
     return { inc, exp };
   });
   const max = Math.max(inc, exp, 10000) * 1.12;
+  const [day, setDay] = useState<number | null>(null);
+  const place = (i: number) => (i / (count - 1)) * 100,
+    level = (value: number) => 100 - (value / max) * 100;
   const path = (key: "inc" | "exp") =>
     points
-      .map(
-        (p, i) =>
-          `${i ? "L" : "M"}${(i * 660) / (count - 1)},${180 - (p[key] * 180) / max}`,
-      )
+      .map((p, i) => `${i ? "L" : "M"}${place(i)},${level(p[key])}`)
       .join(" ");
-  const income = path("inc");
+  const income = path("inc"),
+    active = day === null ? null : points[day],
+    monthName = new Date(month + "-02T12:00:00")
+      .toLocaleString("pt-BR", { month: "short" })
+      .replace(".", "");
   return (
     <div className="chart">
       <div className="chart-labels">
@@ -112,36 +119,90 @@ export function CashChart({
         ))}
       </div>
       <div className="chart-canvas">
-        <div className="chart-grid" />
-        <svg
-          viewBox="0 0 660 180"
-          preserveAspectRatio="none"
-          role="img"
-          aria-label={`Receitas acumuladas ${money(inc)} e despesas acumuladas ${money(exp)}`}
+        <div
+          className="chart-plot"
+          role="group"
+          tabIndex={0}
+          aria-label="Gráfico do mês. Use as setas para ver cada dia."
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            setDay(
+              Math.min(
+                count - 1,
+                Math.max(
+                  0,
+                  Math.round(
+                    ((e.clientX - box.left) / box.width) * (count - 1),
+                  ),
+                ),
+              ),
+            );
+          }}
+          onPointerLeave={() => setDay(null)}
+          onBlur={() => setDay(null)}
+          onKeyDown={(e) => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!step) return;
+            e.preventDefault();
+            setDay((d) =>
+              Math.min(
+                count - 1,
+                Math.max(0, d === null ? (step > 0 ? 0 : count - 1) : d + step),
+              ),
+            );
+          }}
         >
-          <defs>
-            <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#347e69" stopOpacity=".18" />
-              <stop offset="1" stopColor="#347e69" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${income} L660,180 L0,180 Z`} fill="url(#area)" />
-          <path d={income} stroke="#357c67" fill="none" strokeWidth="2.8" />
-          <path
-            d={path("exp")}
-            stroke="#a8b2bd"
-            fill="none"
-            strokeWidth="2"
-            strokeDasharray="5 5"
-          />
-        </svg>
-        <div className="chart-x">
-          {[1, 5, 10, 15, 20, 25, count].map((d, i) => (
-            <span key={i}>
-              {String(d).padStart(2, "0")}{" "}
-              {new Date(month + "-02T12:00:00")
-                .toLocaleString("pt-BR", { month: "short" })
-                .replace(".", "")}
+          <div className="chart-grid" />
+          <svg
+            key={month}
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`Receitas acumuladas ${money(inc)} e despesas acumuladas ${money(exp)}`}
+          >
+            <path className="chart-area" d={`${income} L100,100 L0,100 Z`} />
+            <path className="chart-expense" d={path("exp")} />
+            <path className="chart-income" d={income} />
+          </svg>
+          {active && day !== null && (
+            <>
+              <i className="chart-cursor" style={{ left: place(day) + "%" }} />
+              <i
+                className="chart-dot income-dot"
+                style={{ left: place(day) + "%", top: level(active.inc) + "%" }}
+              />
+              <i
+                className="chart-dot expense-dot"
+                style={{ left: place(day) + "%", top: level(active.exp) + "%" }}
+              />
+              <div
+                className="chart-tip"
+                role="status"
+                style={
+                  day > count / 2
+                    ? { right: 100 - place(day) + "%" }
+                    : { left: place(day) + "%" }
+                }
+              >
+                <small>
+                  Até {String(day + 1).padStart(2, "0")} {monthName}
+                </small>
+                <span>
+                  <i className="income-dot" />
+                  <b>{money(active.inc)}</b> receitas
+                </span>
+                <span>
+                  <i className="expense-dot" />
+                  <b>{money(active.exp)}</b> despesas
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="chart-x" aria-hidden="true">
+          {[1, 5, 10, 15, 20, 25, count].map((d) => (
+            <span key={d} style={{ left: place(d - 1) + "%" }}>
+              {String(d).padStart(2, "0")} {monthName}
             </span>
           ))}
         </div>
@@ -166,73 +227,62 @@ export function Metrics({ entries, month }: Actions) {
         a + (e.kind === "debt" ? debtProgress(e, entries).next : e.amount),
       0,
     );
-  const display = (v: number) => (hidden ? "••••••" : money(v));
+  const display = (v: number) => (hidden ? "••••••" : <Money value={v} />),
+    available = accounts.reduce((n, a) => n + balance(a, entries), 0);
   return (
     <div className="metrics">
       <section className="metric balance-card">
+        <CellWall name="saldo" />
         <div className="metric-label">
           Saldo disponível{" "}
           <button
             onClick={() => setHidden(!hidden)}
             aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
           >
-            {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+            {hidden ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
-        <strong>
-          {display(accounts.reduce((n, a) => n + balance(a, entries), 0))}
-        </strong>
-        <p>
-          Em {accounts.length} {accounts.length === 1 ? "conta" : "contas"}
-        </p>
-        <Image
-          width={130}
-          height={130}
-          className="balance-watermark horse-watermark"
-          src="/wzy-horse.png"
-          alt=""
-        />
+        <div className="balance-value">
+          <strong
+            style={{ "--digits": money(available).length } as CSSProperties}
+          >
+            {display(available)}
+          </strong>
+          <p>
+            Em {accounts.length} {accounts.length === 1 ? "conta" : "contas"}
+          </p>
+        </div>
       </section>
       <section className="metric">
-        <div className="metric-label">
-          Receitas do mês{" "}
-          <span className="icon-box green">
-            <ArrowDownLeft size={18} />
-          </span>
-        </div>
+        <span className="icon-box green">
+          <ArrowDownLeft size={20} />
+        </span>
+        <div className="metric-label">Receitas do mês</div>
         <strong>{display(t.income)}</strong>
-        <p>
-          <span className="positive">Recebidas</span> neste mês
-        </p>
+        <p>Recebidas neste mês</p>
       </section>
       <section className="metric">
-        <div className="metric-label">
-          Despesas do mês{" "}
-          <span className="icon-box orange">
-            <ArrowUpRight size={18} />
-          </span>
-        </div>
+        <span className="icon-box orange">
+          <ArrowUpRight size={20} />
+        </span>
+        <div className="metric-label">Despesas do mês</div>
         <strong>{display(t.expense)}</strong>
         <p>Pagamentos concluídos</p>
       </section>
       <section className="metric">
-        <div className="metric-label">
-          A pagar{" "}
-          <span className="icon-box blue">
-            <CalendarDays size={18} />
-          </span>
-        </div>
+        <span className="icon-box blue">
+          <CalendarDays size={20} />
+        </span>
+        <div className="metric-label">A pagar</div>
         <strong>{display(pending)}</strong>
-        <p>
-          <span className="due-pill">{unpaid.length} vencimentos</span> no mês
-        </p>
+        <p>{unpaid.length} vencimentos no mês</p>
       </section>
     </div>
   );
 }
 export function ServiceIcon({ e }: { e: Entry }) {
   return (
-    <div className="service-icon" style={{ background: e.color || "#467866" }}>
+    <div className="service-icon" style={{ background: e.color }}>
       {/youtube/i.test(e.name) ? (
         <Play size={18} fill="white" />
       ) : /spotify/i.test(e.name) ? (
@@ -251,7 +301,9 @@ export function TransactionTable({
   list: Entry[];
   compact?: boolean;
 }) {
-  const [historyRecord, setHistoryRecord] = useState<Entry>();
+  const [historyRecord, setHistoryRecord] = useState<Entry>(),
+    body = useRef<HTMLTableSectionElement>(null);
+  useListMotion(body);
   if (!list.length)
     return (
       <Empty
@@ -267,7 +319,12 @@ export function TransactionTable({
           onClose={() => setHistoryRecord(undefined)}
         />
       )}
-      <div className="table-scroll">
+      <div
+        className="table-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Transações"
+      >
         <table className="transaction-table">
           <thead>
             <tr>
@@ -279,13 +336,13 @@ export function TransactionTable({
               {!compact && <th>Ações</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={body}>
             {list.map((e) => (
-              <tr key={e.id}>
+              <tr key={e.id} data-record={e.id}>
                 <td>
                   <div className="transaction-name">
                     <span
-                      className={`transaction-icon ${e.type === "income" ? "green" : ""}`}
+                      className={`transaction-icon ${e.type === "income" ? "green" : e.type === "expense" ? "orange" : ""}`}
                     >
                       {e.type === "income" ? (
                         <ArrowDownLeft size={17} />
@@ -357,7 +414,7 @@ export function TransactionTable({
                           title={"Histórico de " + e.name}
                           aria-label={"Histórico de " + e.name}
                         >
-                          ↺
+                          <HistoryIcon size={15} />
                         </button>
                       )}
                       {!e.sourceId &&

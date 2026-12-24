@@ -17,12 +17,9 @@ export function Reports(p: Actions) {
       ...p.entries.map((e) => e.category || "").filter(Boolean),
     ]),
   )
-    .map((c, i) => ({
+    .map((c) => ({
       name: c,
       amount: categorySpend(p.entries, p.month, c),
-      color: ["#397e69", "#6b8da1", "#b59a77", "#7f8b6f", "#8092bf", "#af809c"][
-        i % 6
-      ],
     }))
     .filter((e) => e.amount)
     .sort((a, b) => b.amount - a.amount);
@@ -57,7 +54,9 @@ export function Reports(p: Actions) {
           <CashChart entries={p.entries} month={p.month} />
           <div className="chart-footer">
             <span>Resultado líquido</span>
-            <b className="positive">{money(t.income - t.expense)}</b>
+            <b className={t.income < t.expense ? "negative" : "positive"}>
+              {money(t.income - t.expense)}
+            </b>
           </div>
         </section>
         <section className="card">
@@ -76,7 +75,6 @@ export function Reports(p: Actions) {
                     <i
                       style={{
                         width: `${(e.amount / t.expense) * 100}%`,
-                        background: e.color,
                       }}
                     />
                   </div>
@@ -98,7 +96,12 @@ export function Reports(p: Actions) {
         <div className="card-heading">
           <h2>Visão dos últimos 6 meses</h2>
         </div>
-        <div className="table-scroll">
+        <div
+          className="table-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label="Resultado por mês"
+        >
           <table>
             <thead>
               <tr>

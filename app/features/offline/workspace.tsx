@@ -287,7 +287,12 @@ export function OfflineWorkspace({
               Guardar na fila
             </button>
           </form>
-          <div className="table-scroll">
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Registros do cofre"
+          >
             <table>
               <thead>
                 <tr>

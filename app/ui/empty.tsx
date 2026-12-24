@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { Wallet } from "lucide-react";
 export function Empty({
   title,
   detail,
@@ -21,5 +22,5 @@ export function Empty({
   );
 }
 function WalletIcon() {
-  return <span>↗</span>;
+  return <Wallet size={24} aria-hidden="true" />;
 }

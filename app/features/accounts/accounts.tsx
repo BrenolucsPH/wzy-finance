@@ -1,7 +1,8 @@
 "use client";
 import { PortfolioManager } from "./portfolio-manager";
 import { FeatureTabs } from "../../ui/feature-tabs";
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { useListMotion } from "../../../hooks/use-list-motion";
 import { InvoiceManager } from "./invoice-manager";
 import { CategoryManager } from "./category-manager";
 import { CreditCard, Plus, Trash2, Pencil, Wallet } from "lucide-react";
@@ -9,6 +10,10 @@ import { money, balance } from "../../../lib/finance";
 import { Empty } from "../../components";
 import { type Actions } from "../shared";
 function AccountsList(p: Actions & { openInvoices: () => void }) {
+  const accountGrid = useRef<HTMLDivElement>(null),
+    cardGrid = useRef<HTMLDivElement>(null);
+  useListMotion(accountGrid);
+  useListMotion(cardGrid);
   const accounts = p.entries.filter((e) => e.kind === "account");
   const cards = p.entries.filter((e) => e.kind === "card");
   return (
@@ -20,11 +25,14 @@ function AccountsList(p: Actions & { openInvoices: () => void }) {
           Adicionar conta
         </button>
       </div>
-      <div className="cards-grid">
+      <div className="cards-grid" ref={accountGrid}>
         {accounts.map((e) => (
-          <section className="card account-card" key={e.id}>
+          <section className="card account-card" key={e.id} data-record={e.id}>
             <div className="group-heading">
-              <div className="bank-logo" style={{ color: e.color }}>
+              <div
+                className="bank-logo"
+                style={{ "--tone": e.color } as CSSProperties}
+              >
                 <Wallet size={24} />
               </div>
               <b className="grow">{e.name}</b>
@@ -58,16 +66,14 @@ function AccountsList(p: Actions & { openInvoices: () => void }) {
           Adicionar cartão
         </button>
       </div>
-      <div className="cards-grid">
+      <div className="cards-grid" ref={cardGrid}>
         {cards.map((e) => {
           const used = Math.max(0, -balance(e, p.entries));
           return (
-            <section className="card credit-card" key={e.id}>
+            <section className="card credit-card" key={e.id} data-record={e.id}>
               <div
                 className="credit-top"
-                style={{
-                  background: `linear-gradient(120deg,${e.color || "#385a68"},#17232d)`,
-                }}
+                style={{ "--tone": e.color } as CSSProperties}
               >
                 <CreditCard size={24} />
                 <b>{e.name}</b>

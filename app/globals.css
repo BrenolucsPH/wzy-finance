@@ -1,11 +1,6 @@
-@import "./design.css";
-@import "./forms.css";
-@import "./refinements.css";
-@import "./wzy.css";
-@import "./glass-motion.css";
-@import "./account.css";
-@import "./finance-hub.css";
-
-@import "./guidance.css";
-
-@import "./design-tokens.css";
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/components.css";
+@import "./styles/shell.css";
+@import "./styles/screens.css";
+@import "./styles/auth.css";

@@ -1,5 +1,15 @@
 # Changelog
 
+## Interface with the WZY brand identity — 2026-12-24
+
+- Replaced nine overlapping stylesheets with one set of tokens and five files in `app/styles/`, following the brand site: Geist typeface, mist and night surfaces, and water as the only highlight. Green and red are reserved for amounts and alerts.
+- Added the balance card with the cell wall that assembles the horse, a sliding marker in menus and tabs, amounts that count to their new value, a chart that draws itself and list rows that enter and leave.
+- Changing the month keeps the current figures on screen until the new ones arrive, instead of clearing the page. Superseded responses are discarded.
+- Each screen has its own skeleton, shown only when the wait is noticeable.
+- Fixed: example records could appear beside an error when a signed-in session failed to load; a negative monthly result was shown in green; the light theme flashed before the dark one; the transaction list briefly announced that it was empty; scrollable tables could not be reached by keyboard.
+- The typeface is served by the application. No request goes to an external font provider.
+- Calculations, stored data, authentication and the offline vault are unchanged.
+
 ## Public portfolio snapshot — 2026-10-19
 
 - Complete multi-user financial application with responsive themes and guided onboarding.

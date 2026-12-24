@@ -11,41 +11,34 @@ function fromUrl() {
     : "Visão geral";
 }
 export function useNavigation() {
-  const [page, setPage] = useState("Visão geral"),
-    [exiting, setExiting] = useState(false),
-    timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [{ page, visit }, setView] = useState({
+      page: "Visão geral",
+      visit: 0,
+    }),
+    toTop = useRef(false);
   useEffect(() => {
-    const initial = setTimeout(() => setPage(fromUrl()), 0),
-      listener = () => {
-        if (timer.current) clearTimeout(timer.current);
-        setPage(fromUrl());
-        setExiting(false);
-      };
-    window.addEventListener("popstate", listener);
+    const read = () => setView((v) => ({ ...v, page: fromUrl() })),
+      initial = setTimeout(read, 0);
+    window.addEventListener("popstate", read);
     return () => {
       clearTimeout(initial);
-      if (timer.current) clearTimeout(timer.current);
-      window.removeEventListener("popstate", listener);
+      window.removeEventListener("popstate", read);
     };
   }, []);
+  // Roda depois que o menu do celular devolve a posição anterior da página.
+  useEffect(() => {
+    if (!toTop.current) return;
+    toTop.current = false;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [visit]);
   const navigate = useCallback((next: string) => {
-    if (timer.current) clearTimeout(timer.current);
     const url = new URL(location.href);
     url.searchParams.set("page", next);
     url.searchParams.delete("reset");
     url.searchParams.delete("section");
     history.pushState(null, "", url.pathname + url.search);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPage(next);
-      setExiting(false);
-      return;
-    }
-    setExiting(true);
-    timer.current = setTimeout(() => {
-      setPage(next);
-      setExiting(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 180);
+    toTop.current = true;
+    setView((v) => ({ page: next, visit: v.visit + 1 }));
   }, []);
-  return { page, exiting, navigate };
+  return { page, navigate };
 }

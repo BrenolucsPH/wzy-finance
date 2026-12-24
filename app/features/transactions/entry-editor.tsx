@@ -1,4 +1,5 @@
 "use client";
+import { Indicator } from "../../ui/motion";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Ripple } from "../../motion-ui";
 import { Modal } from "../../ui/modal";
@@ -207,6 +208,7 @@ export function Editor({
         </label>
         {kind === "transaction" && (
           <div className="segmented">
+            <Indicator />
             {(["expense", "income", "transfer"] as const).map((t) => (
               <button
                 key={t}

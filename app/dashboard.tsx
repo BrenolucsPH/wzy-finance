@@ -1,12 +1,15 @@
 "use client";
-import Image from "next/image";
 import { useOnline } from "../hooks/use-online";
 import { OfflineWorkspace } from "./features/offline/workspace";
 import { Invitation } from "./features/groups/invitation";
 import dynamic from "next/dynamic";
 import { useNavigation } from "../hooks/use-navigation";
 import { requestJSON } from "../lib/client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { crossfade, leave } from "../lib/motion";
+import { HorseMark } from "./ui/brand";
+import { Indicator } from "./ui/motion";
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -29,6 +32,7 @@ import {
   Landmark,
   FileText,
   Menu,
+  Search,
   LogOut,
   LogIn,
   RefreshCw,
@@ -39,11 +43,11 @@ import { api, type Person } from "../lib/client";
 import { Modal } from "./ui/modal";
 const Auth = dynamic(
   () => import("./features/auth/auth-screen").then((m) => m.Auth),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <div className="auth-screen" aria-busy="true" /> },
 );
 const Editor = dynamic(
   () => import("./features/transactions/entry-editor").then((m) => m.Editor),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => null },
 );
 import {
   Overview,
@@ -57,17 +61,17 @@ import {
 } from "./views";
 import { PageSkeleton, Notification, Ripple } from "./motion-ui";
 const Security = dynamic(() => import("./settings").then((m) => m.Security), {
-  loading: () => <PageSkeleton />,
+  loading: () => <PageSkeleton page="Configurações" />,
 });
 const Files = dynamic(() => import("./settings").then((m) => m.Files), {
-  loading: () => <PageSkeleton />,
+  loading: () => <PageSkeleton page="Arquivos" />,
 });
 const Transactions = dynamic(
   () =>
     import("./features/transactions/paged-transactions").then(
       (m) => m.PagedTransactions,
     ),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <PageSkeleton page="Transações" /> },
 );
 import { Avatar } from "./account-center";
 import {
@@ -85,23 +89,23 @@ import {
 import { requestJSON as financeApi } from "../lib/client";
 const Infrastructure = dynamic(
   () => import("./infrastructure").then((m) => m.Infrastructure),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <PageSkeleton page="Privacidade e offline" /> },
 );
 const PlanningHub = dynamic(
   () => import("./finance-hub").then((m) => m.PlanningHub),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <PageSkeleton page="Planejamento" /> },
 );
 const IntelligenceHub = dynamic(
   () => import("./finance-hub").then((m) => m.IntelligenceHub),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <PageSkeleton page="Inteligência" /> },
 );
 const ReconciliationHub = dynamic(
   () => import("./finance-hub").then((m) => m.ReconciliationHub),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <PageSkeleton page="Conciliação" /> },
 );
 const CurrencyHub = dynamic(
   () => import("./finance-hub").then((m) => m.CurrencyHub),
-  { loading: () => <PageSkeleton /> },
+  { loading: () => <PageSkeleton page="Moedas e parcelas" /> },
 );
 const nav = [
   ["Visão geral", LayoutDashboard],
@@ -179,7 +183,7 @@ export default function Dashboard() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => window.removeEventListener("wzy-widgets", listener);
   }, []);
-  const { page, exiting, navigate: changePage } = useNavigation();
+  const { page, navigate: changePage } = useNavigation();
   const [month, setMonth] = useState(localDate().slice(0, 7));
   const [dark, setDark] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -223,6 +227,13 @@ export default function Dashboard() {
   } | null>(null);
   const [toast, setToast] = useState("");
   const [loading, setLoading] = useState(true);
+  // De quem e de que mês são os registros em tela.
+  const [shown, setShown] = useState<{
+    month: string;
+    owner: string | null;
+  } | null>(null);
+  const wantedMonth = useRef(month),
+    latestLoad = useRef(0);
   const [loadError, setLoadError] = useState("");
   const [deletion, setDeletion] = useState<Entry | null>(null);
   const [payment, setPayment] = useState<Entry | null>(null);
@@ -252,66 +263,66 @@ export default function Dashboard() {
       return () => clearTimeout(t);
     }
   }, [toast]);
-  const refresh = useCallback(
-    async (quiet = false) => {
-      if (!quiet) setLoading(true);
-      setLoadError("");
-      try {
-        const r = await api("auth/me");
-        setUser(r.user);
-        if (r.user) {
-          const [data, prefs] = await Promise.all([
-            requestJSON<{ entries: Entry[] }>(
-              "workspace/snapshot?month=" + month,
-            ),
-            fetch("/api/finance/preferences", {
-              credentials: "same-origin",
-            }).then((r) => r.json()),
-          ]);
-          setMenuPreferences(
-            normalizeNavigation(
-              (
-                prefs as {
-                  preferences?: unknown;
-                }
-              ).preferences,
-            ),
-          );
-          setEntries(data.entries);
-          setWidgets(
+  const refresh = useCallback(async (quiet = false) => {
+    const load = ++latestLoad.current,
+      month = wantedMonth.current;
+    if (!quiet) setLoading(true);
+    setLoadError("");
+    try {
+      const r = await api("auth/me");
+      if (load !== latestLoad.current) return;
+      setUser(r.user);
+      if (r.user) {
+        const [data, prefs] = await Promise.all([
+          requestJSON<{ entries: Entry[] }>(
+            "workspace/snapshot?month=" + month,
+          ),
+          fetch("/api/finance/preferences", {
+            credentials: "same-origin",
+          }).then((r) => r.json()),
+        ]);
+        if (load !== latestLoad.current) return;
+        setMenuPreferences(
+          normalizeNavigation(
             (
               prefs as {
-                preferences?: {
-                  overviewWidgets?: string[];
-                };
+                preferences?: unknown;
               }
-            ).preferences?.overviewWidgets || [
-              "cash-flow",
-              "upcoming",
-              "transactions",
-              "subscriptions",
-            ],
-          );
-        } else {
-          setEntries(demoData(localDate().slice(0, 7)));
-          setMenuPreferences(normalizeNavigation(null));
-          setWidgets([
+            ).preferences,
+          ),
+        );
+        setEntries(data.entries);
+        setShown({ month, owner: r.user.id });
+        setWidgets(
+          (
+            prefs as {
+              preferences?: {
+                overviewWidgets?: string[];
+              };
+            }
+          ).preferences?.overviewWidgets || [
             "cash-flow",
             "upcoming",
             "transactions",
             "subscriptions",
-          ]);
-        }
-      } catch (e) {
-        setLoadError((e as Error).message);
-      } finally {
-        if (!quiet) setLoading(false);
+          ],
+        );
+      } else {
+        setEntries(demoData(localDate().slice(0, 7)));
+        setShown({ month, owner: null });
+        setMenuPreferences(normalizeNavigation(null));
+        setWidgets(["cash-flow", "upcoming", "transactions", "subscriptions"]);
       }
-    },
-    [month],
-  );
+    } catch (e) {
+      if (load === latestLoad.current) setLoadError((e as Error).message);
+    } finally {
+      // Só a carga mais recente encerra a espera; as anteriores são descartadas.
+      if (load === latestLoad.current) setLoading(false);
+    }
+  }, []);
   useEffect(() => {
     let active = true;
+    wantedMonth.current = month;
     void Promise.resolve().then(() => {
       if (!active) return;
       refresh();
@@ -330,7 +341,7 @@ export default function Dashboard() {
     return () => {
       active = false;
     };
-  }, [refresh]);
+  }, [refresh, month]);
   useEffect(() => {
     if (!user?.id) return;
     let active = true;
@@ -358,8 +369,11 @@ export default function Dashboard() {
     };
   }, [user?.id, notify]);
   function theme(d: boolean) {
-    setDark(d);
     localStorage.setItem("aurum-theme", d ? "dark" : "light");
+    crossfade(() => {
+      flushSync(() => setDark(d));
+      document.documentElement.classList.toggle("dark", d);
+    });
   }
   function navigate(s: string) {
     setMobile(false);
@@ -442,9 +456,18 @@ export default function Dashboard() {
     await refresh();
     notify("Bem-vindo ao seu espaço.");
   }
+  const sameOwner = shown?.owner === (user?.id ?? null),
+    // Ao trocar de mês, a tela atual espera pelos registros novos: mês e
+    // valores mudam juntos, sem mostrar um mês com os números de outro.
+    updating = sameOwner && !loadError && (loading || shown?.month !== month),
+    shownMonth = updating && shown ? shown.month : month,
+    unavailable =
+      !!loadError &&
+      page !== "Configurações" &&
+      !(sameOwner && shown?.month === month);
   const p: Actions = {
     entries,
-    month,
+    month: shownMonth,
     edit,
     save,
     remove,
@@ -497,7 +520,7 @@ export default function Dashboard() {
   const accounts = entries.filter(
     (e) => e.kind === "account" || e.kind === "card",
   );
-  const mon = new Date(month + "-02T12:00:00").toLocaleString("pt-BR", {
+  const mon = new Date(shownMonth + "-02T12:00:00").toLocaleString("pt-BR", {
     month: "long",
     year: "numeric",
   });
@@ -527,7 +550,7 @@ export default function Dashboard() {
   // items beneath misleading or repeated section headings.
   const showSections = new Set(sectionStarts).size === sectionStarts.length;
   const unpaid = entries.filter(
-    (e) => e.kind === "recurring" && !isPaid(e, entries, month),
+    (e) => e.kind === "recurring" && !isPaid(e, entries, shownMonth),
   );
   return (
     <div
@@ -545,13 +568,7 @@ export default function Dashboard() {
       )}
       <aside className="sidebar">
         <div className="brand">
-          <Image
-            className="horse-mark"
-            src="/wzy-horse.png"
-            alt=""
-            width="42"
-            height="42"
-          />
+          <HorseMark size={34} />
           <strong>WZY</strong>
         </div>
         <button
@@ -567,7 +584,9 @@ export default function Dashboard() {
           <ChevronDown size={16} />
         </button>
         <nav aria-label="Menu principal">
+          <Indicator />
           <label className="menu-search">
+            <Search size={16} aria-hidden="true" />
             <span className="sr-only">Buscar no menu</span>
             <input
               aria-label="Buscar no menu"
@@ -615,7 +634,6 @@ export default function Dashboard() {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
-            <span>✦</span>
             <b>Mais clareza. Mais liberdade.</b>
             <p>Cada escolha conta para o seu próximo passo.</p>
           </div>
@@ -751,7 +769,6 @@ export default function Dashboard() {
         <main id="conteudo" tabIndex={-1}>
           <div className="page-heading">
             <div>
-              <p className="eyebrow">SEU DINHEIRO, EM PERSPECTIVA</p>
               <h1>{page === "Visão geral" ? "Tudo sob controle." : page}</h1>
               <p>{descriptions[page]}</p>
             </div>
@@ -800,18 +817,21 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-          {!user && !loading && (
+          {!user && !unavailable && (!loading || updating) && (
             <div className="demo-note">
-              <span>
-                Você está explorando dados de exemplo. Crie sua conta para
-                organizar suas finanças.
-              </span>
-              <button onClick={login}>Criar meu espaço</button>
+              <div>
+                <span>
+                  Você está explorando dados de exemplo. Crie sua conta para
+                  organizar suas finanças.
+                </span>
+                <button onClick={login}>Criar meu espaço</button>
+              </div>
             </div>
           )}
-          {!loading && <ContextTip page={page} onHelp={() => setGuide(true)} />}
+          <ContextTip page={page} onHelp={() => setGuide(true)} />
           {user &&
-            !loading &&
+            (!loading || updating) &&
+            !unavailable &&
             page === "Visão geral" &&
             !menuPreferences.guideDismissed && (
               <GettingStarted
@@ -831,12 +851,14 @@ export default function Dashboard() {
               </button>
             </div>
           )}
-          {loading ? (
+          {loading && !updating ? (
             <PageSkeleton page={page} />
-          ) : (
+          ) : unavailable ? null : (
             <div
-              className={`view-content ${exiting ? "view-exiting" : ""}`}
+              className={"view-content" + (updating ? " updating" : "")}
               key={page}
+              aria-busy={updating}
+              inert={updating}
             >
               {page === "Visão geral" ? (
                 <div
@@ -937,9 +959,11 @@ export default function Dashboard() {
         </main>
       </div>
       <div className="mobile-nav">
+        <Indicator />
         {mobileNav.map(([label, Icon]) => (
           <button
             className={page === label ? "active" : ""}
+            aria-current={page === label ? "page" : undefined}
             key={label}
             onClick={() => navigate(label)}
             title={label}
@@ -1035,8 +1059,9 @@ export default function Dashboard() {
                     "DELETE",
                     { "If-Match": String(deletion._version || "") },
                   );
-                  setEntries((x) => x.filter((e) => e.id !== deletion.id));
                   setDeletion(null);
+                  await leave(deletion.id);
+                  setEntries((x) => x.filter((e) => e.id !== deletion.id));
                   await refresh(true);
                   notify(
                     "Registro excluído. O histórico da alteração foi preservado.",
@@ -1072,7 +1097,7 @@ export default function Dashboard() {
               try {
                 const r = await api("pay", {
                   id: payment.id,
-                  month,
+                  month: shownMonth,
                   accountId: f.accountId,
                   date: f.date,
                 });

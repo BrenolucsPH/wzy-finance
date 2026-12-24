@@ -1,9 +1,15 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
-import { ShieldCheck, Eye, EyeOff, ArrowLeft, LockKeyhole } from "lucide-react";
+import {
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  ArrowUpRight,
+} from "lucide-react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { Ripple } from "../../motion-ui";
+import { CellWall, HorseMark } from "../../ui/brand";
 import { api, type Person } from "../../../lib/client";
 export function Auth({
   onDone,
@@ -83,7 +89,6 @@ export function Auth({
     <div
       className={`auth-screen ${mode === "register" ? "auth-register" : ""}`}
     >
-      <div className="auth-grid" aria-hidden="true" />
       <button className="auth-back" onClick={onClose}>
         <ArrowLeft size={17} />
         Voltar ao painel
@@ -91,20 +96,12 @@ export function Auth({
       <div className="auth-content">
         <div className="auth-glass">
           <aside className="auth-intro">
+            <CellWall name="entrada" center />
             <div className="auth-brand">
-              <Image
-                className="horse-mark"
-                src="/wzy-horse.png"
-                alt=""
-                width="46"
-                height="46"
-              />
+              <HorseMark size={30} />
               <strong>WZY</strong>
             </div>
             <div className="auth-welcome">
-              <span className="auth-eyebrow">
-                SUAS FINANÇAS, EM PERSPECTIVA
-              </span>
               <h1>
                 {mode === "register" ? (
                   <>
@@ -136,7 +133,7 @@ export function Auth({
                 {mode === "register"
                   ? "Já tenho uma conta"
                   : "Criar minha conta"}{" "}
-                <span aria-hidden="true">↗</span>
+                <ArrowUpRight size={18} aria-hidden="true" />
               </button>
             </div>
             <div className="auth-intro-note">
@@ -146,9 +143,6 @@ export function Auth({
           </aside>
           <div className="auth-card">
             <div className="auth-form-content" key={mode}>
-              <div className="auth-lock">
-                <LockKeyhole size={23} />
-              </div>
               <h2>
                 {
                   (

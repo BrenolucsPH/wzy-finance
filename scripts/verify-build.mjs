@@ -91,6 +91,7 @@ try {
     "verify-migrations.mjs",
     "verify-domain.mjs",
     "verify-evolution.mjs",
+    "verify-motion.mjs",
   ]) {
     const test = spawn(process.execPath, ["scripts/" + script], {
       env,

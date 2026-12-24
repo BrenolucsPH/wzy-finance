@@ -1,4 +1,6 @@
 "use client";
+import { useRef } from "react";
+import { useListMotion } from "../../../hooks/use-list-motion";
 import {
   CalendarDays,
   Check,
@@ -11,6 +13,8 @@ import { money, dueDate, localDate } from "../../../lib/finance";
 import { Empty } from "../../components";
 import { isPaid, type Actions } from "../shared";
 export function Recurring(p: Actions) {
+  const rows = useRef<HTMLElement>(null);
+  useListMotion(rows);
   const list = p.entries
     .filter((e) => e.kind === "recurring")
     .sort((a, b) => (a.day || 1) - (b.day || 1));
@@ -31,7 +35,7 @@ export function Recurring(p: Actions) {
           Pendente <b>{list.length - paid.length} contas</b>
         </span>
       </div>
-      <section className="card">
+      <section className="card" ref={rows}>
         {!list.length ? (
           <Empty
             title="Seus compromissos, organizados"
@@ -50,7 +54,7 @@ export function Recurring(p: Actions) {
           list.map((e) => {
             const paid = isPaid(e, p.entries, p.month);
             return (
-              <div className="recurring-row" key={e.id}>
+              <div className="recurring-row" key={e.id} data-record={e.id}>
                 <div className="icon-box blue">
                   <CalendarDays size={20} />
                 </div>

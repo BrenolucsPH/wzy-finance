@@ -1,12 +1,15 @@
 "use client";
 import { GroupSharing, SharedGroups } from "./sharing";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useListMotion } from "../../../hooks/use-list-motion";
 import { Check, Plus, Pencil, Users, Copy, CheckCheck } from "lucide-react";
 import { Ripple } from "../../motion-ui";
 import { money, groupSplit, type Entry } from "../../../lib/finance";
 import { Empty, Modal } from "../../components";
 import { ServiceIcon, type Actions } from "../shared";
 export function Groups(p: Actions) {
+  const grid = useRef<HTMLDivElement>(null);
+  useListMotion(grid);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const list = p.entries.filter((e) => e.kind === "group");
@@ -55,7 +58,7 @@ export function Groups(p: Actions) {
           />
         </section>
       ) : (
-        <div className="cards-grid">
+        <div className="cards-grid" ref={grid}>
           {list.map((e) => {
             const parts = groupSplit(e);
             const paid = e.payments?.[p.month] || [];
@@ -64,7 +67,11 @@ export function Groups(p: Actions) {
               0,
             );
             return (
-              <section className="card group-card" key={e.id}>
+              <section
+                className="card group-card"
+                key={e.id}
+                data-record={e.id}
+              >
                 <div className="group-heading">
                   <ServiceIcon e={e} />
                   <div className="grow">

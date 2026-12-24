@@ -1,6 +1,7 @@
 "use client";
 import { budgetPlan, categorySpend } from "../../../lib/planning";
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { useListMotion } from "../../../hooks/use-list-motion";
 import {
   Check,
   CreditCard,
@@ -19,6 +20,8 @@ export function Plans(
     kind: "goal" | "budget" | "debt";
   },
 ) {
+  const grid = useRef<HTMLDivElement>(null);
+  useListMotion(grid);
   const list = p.entries.filter((e) => e.kind === p.kind);
   const [deposit, setDeposit] = useState<Entry | null>(null);
   const [error, setError] = useState("");
@@ -51,7 +54,7 @@ export function Plans(
           />
         </section>
       ) : (
-        <div className="cards-grid">
+        <div className="cards-grid" ref={grid}>
           {list.map((e) => {
             const paid = debtProgress(e, p.entries);
             const spent = categorySpend(
@@ -71,14 +74,11 @@ export function Plans(
                 : e.amount;
             const percent = available ? (current / available) * 100 : 0;
             return (
-              <section className="card plan-card" key={e.id}>
+              <section className="card plan-card" key={e.id} data-record={e.id}>
                 <div className="group-heading">
                   <div
                     className="icon-box"
-                    style={{
-                      background: (e.color || "#357c67") + "18",
-                      color: e.color || "#357c67",
-                    }}
+                    style={{ "--tone": e.color } as CSSProperties}
                   >
                     {p.kind === "goal" ? (
                       <Target size={20} />

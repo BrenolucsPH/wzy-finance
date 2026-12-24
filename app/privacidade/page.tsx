@@ -2,22 +2,12 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 export default function Privacy() {
   return (
-    <main
-      style={{
-        maxWidth: 850,
-        margin: "40px auto",
-        padding: 24,
-        lineHeight: 1.8,
-      }}
-    >
+    <main className="document-page">
       <h1>Privacidade no WZY</h1>
       <p>Atualizada em 15 de outubro de 2026.</p>
       <p>
         Responsável pelo tratamento: Operador desta instalação. Contato:{" "}
-        <a href="mailto:privacidade@example.com">
-          privacidade@example.com
-        </a>
-        .
+        <a href="mailto:privacidade@example.com">privacidade@example.com</a>.
       </p>
       <h2>Dados e finalidades</h2>
       <p>

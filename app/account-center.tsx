@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Modal, type Person } from "./components";
 import { PageSkeleton, Ripple } from "./motion-ui";
+import { Indicator } from "./ui/motion";
 type Device = {
   id: string;
   created: number;
@@ -273,6 +274,7 @@ export function AccountCenter({
         </span>
       </div>
       <div className="account-tabs" role="tablist" aria-label="Gerenciar conta">
+        <Indicator />
         {[
           ["Perfil", UserRound],
           ["Dispositivos", Monitor],

@@ -307,7 +307,12 @@ export function PortfolioManager(p: Actions) {
               Último preço informado em {selected.lastDate || "nenhuma data"}.
               Os resultados estão na moeda do ativo.
             </p>
-            <div className="table-scroll">
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Investimentos"
+            >
               <table>
                 <thead>
                   <tr>

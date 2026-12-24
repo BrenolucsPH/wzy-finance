@@ -4,7 +4,7 @@ import { Download, Search } from "lucide-react";
 import { requestJSON } from "../../../lib/client";
 import { categories, money, type Entry } from "../../../lib/finance";
 import { TransactionTable, type Actions } from "../shared";
-import { Ripple } from "../../motion-ui";
+import { Ripple, RowsSkeleton } from "../../motion-ui";
 type Page = {
   entries: Entry[];
   total: number;
@@ -220,16 +220,25 @@ export function PagedTransactions(p: Actions) {
           {error}
         </p>
       )}
-      {loading ? (
-        <div className="loading-caption" role="status">
-          <Ripple />
-          Buscando seus lançamentos…
-        </div>
+      {p.authenticated && !page ? (
+        !error && (
+          <div className="page-skeleton" aria-busy="true">
+            <span className="sr-only" role="status">
+              Buscando seus lançamentos…
+            </span>
+            <RowsSkeleton />
+          </div>
+        )
       ) : (
-        <TransactionTable
-          {...p}
-          list={p.authenticated ? page?.entries || [] : demo}
-        />
+        <div
+          className={`table-state ${loading ? "refreshing" : ""}`}
+          aria-busy={loading}
+        >
+          <TransactionTable
+            {...p}
+            list={p.authenticated ? page?.entries || [] : demo}
+          />
+        </div>
       )}
       <div className="chart-footer">
         <span>

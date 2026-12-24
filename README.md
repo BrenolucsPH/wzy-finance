@@ -39,7 +39,7 @@ A personal finance platform that combines a responsive interface with explicit f
 - CSV/OFX reconciliation, PDF/Excel exports, currency conversion and a manually maintained investment portfolio.
 - Local financial queries, spending comparisons and duplicate/outlier indicators.
 - Profiles, private avatars, device/session management, authenticator-based 2FA and passkeys.
-- Dark/light themes, frosted glass surfaces, reduced-motion support and skeleton/ripple loading states.
+- Dark/light themes, the WZY brand identity, reduced-motion support and per-screen skeleton loading states.
 
 <details>
 <summary>Light theme and mobile interface</summary>

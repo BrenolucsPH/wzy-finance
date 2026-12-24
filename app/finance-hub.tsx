@@ -1,4 +1,5 @@
 "use client";
+import { Indicator } from "./ui/motion";
 import { FeatureTabs } from "./ui/feature-tabs";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import {
@@ -85,6 +86,7 @@ export function PlanningHub(p: HubProps) {
                   </p>
                 </div>
                 <div className="segmented">
+                  <Indicator />
                   {[30, 60, 90].map((n) => (
                     <button
                       key={n}
@@ -149,7 +151,12 @@ export function PlanningHub(p: HubProps) {
             </section>
             <section className="card hub-card">
               <h2>Movimentações previstas</h2>
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Movimentações previstas"
+              >
                 <table>
                   <thead>
                     <tr>
@@ -791,7 +798,12 @@ export function ReconciliationHub(p: HubProps) {
             <p>
               <b>{file?.name}</b> · {rows.length} lançamentos para revisar
             </p>
-            <div className="table-scroll">
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Prévia do extrato"
+            >
               <table>
                 <thead>
                   <tr>

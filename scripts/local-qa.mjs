@@ -157,6 +157,7 @@ try {
     "verify-migrations.mjs",
     "verify-domain.mjs",
     "verify-evolution.mjs",
+    "verify-motion.mjs",
     "verify-browser.mjs",
   ];
   for (const script of scripts) {

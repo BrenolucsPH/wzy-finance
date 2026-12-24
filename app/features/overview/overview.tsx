@@ -67,7 +67,9 @@ export function Overview(p: Actions) {
           <div className="chart-footer">
             <span>
               Resultado do mês{" "}
-              <b className="positive">{money(t.income - t.expense)}</b>
+              <b className={t.income < t.expense ? "negative" : "positive"}>
+                {money(t.income - t.expense)}
+              </b>
             </span>
             <span className="subtle">Receitas menos despesas</span>
           </div>
@@ -89,7 +91,7 @@ export function Overview(p: Actions) {
             />
           ) : (
             bills.map((e) => (
-              <div className="bill-row" key={e.id}>
+              <div className="bill-row" key={e.id} data-record={e.id}>
                 <span className="date-tile">
                   <b>{dueDate(month, e.day).slice(8)}</b>
                   <small>{mon}</small>
@@ -170,20 +172,8 @@ export function Overview(p: Actions) {
                     {e.members?.length} participantes · {money(e.amount)}/mês
                   </small>
                   <div className="mini-avatars">
-                    {e.members?.slice(0, 6).map((m, i) => (
-                      <span
-                        key={m}
-                        title={m}
-                        style={{
-                          background: [
-                            "#dfe7f8",
-                            "#f3e1d5",
-                            "#d9e9e0",
-                            "#e9dff4",
-                            "#f1e5ca",
-                          ][i % 5],
-                        }}
-                      >
+                    {e.members?.slice(0, 6).map((m) => (
+                      <span key={m} title={m}>
                         {m[0]}
                       </span>
                     ))}

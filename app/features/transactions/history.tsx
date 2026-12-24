@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Modal } from "../../ui/modal";
-import { Ripple } from "../../motion-ui";
+import { PageSkeleton } from "../../motion-ui";
 import { requestJSON } from "../../../lib/client";
 import { money, type Entry } from "../../../lib/finance";
 type Revision = {
@@ -45,7 +45,7 @@ export function FinancialHistory({
           {error}
         </p>
       )}
-      {!data && !error && <Ripple />}
+      {!data && !error && <PageSkeleton page="Atividade" />}
       {data?.map((r) => (
         <article className="history-item" key={r.id}>
           <b>
