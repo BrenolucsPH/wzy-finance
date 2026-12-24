@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/PostgreSQL-owner%20isolation-4169E1" alt="PostgreSQL owner isolation" />
 </p>
 
-<p align="center"><a href="README.pt-BR.md">Português</a> · <a href="https://wzy-breno-c7b0.vercel.app/">Live application</a> · <a href="docs/SETUP.md">Setup</a> · <a href="docs/USO.md">User guide</a> · <a href="SECURITY.md">Security</a></p>
+<p align="center"><a href="README.pt-BR.md">Português</a> · <a href="https://wzy-rho.vercel.app/">Live application</a> · <a href="docs/SETUP.md">Setup</a> · <a href="docs/USO.md">User guide</a> · <a href="SECURITY.md">Security</a></p>
 
 # WZY Finance
 

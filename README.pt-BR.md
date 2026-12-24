@@ -1,6 +1,6 @@
 # WZY — Controle financeiro pessoal
 
-[English](README.md) · [Aplicação](https://wzy-breno-c7b0.vercel.app/) · [Como usar](docs/USO.md) · [Instalação](docs/SETUP.md)
+[English](README.md) · [Aplicação](https://wzy-rho.vercel.app/) · [Como usar](docs/USO.md) · [Instalação](docs/SETUP.md)
 
 Sistema de finanças pessoais com contas independentes por usuário, interface responsiva, temas claro/escuro e fluxos que preservam a integridade dos registros.
 
