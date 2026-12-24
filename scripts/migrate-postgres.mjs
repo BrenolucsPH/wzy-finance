@@ -110,5 +110,15 @@ if (
       if (error.code !== "ENOENT") throw error;
     }
   }
-  await migrate(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
+  // Uma prévia não altera a estrutura do banco: hoje ela usa o mesmo da produção.
+  // Defina WZY_PREVIEW_MIGRATIONS=1 quando a prévia tiver um banco próprio.
+  if (
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.WZY_PREVIEW_MIGRATIONS !== "1"
+  )
+    console.log("Preview build: database migrations skipped.");
+  else
+    await migrate(
+      process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
+    );
 }

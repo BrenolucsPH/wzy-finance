@@ -1,15 +1,21 @@
 import { dailyMaintenance } from "../../../../lib/modules/backups/maintenance";
 import { observe } from "../../../../lib/observability";
 import { withSystem } from "../../../../lib/database-context";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { session, isAdministrator } from "../../../../lib/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
+const fingerprint = (value: string) =>
+  createHash("sha256").update(value).digest();
 async function run(req: Request) {
   const authorized =
     !!process.env.CRON_SECRET &&
-    req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
+    timingSafeEqual(
+      fingerprint(req.headers.get("authorization") || ""),
+      fingerprint(`Bearer ${process.env.CRON_SECRET}`),
+    );
   if (!authorized) {
     if (
       req.method !== "POST" ||

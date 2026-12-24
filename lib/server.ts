@@ -54,7 +54,7 @@ export async function session(req: Request, pending = false) {
   if (!token) return null;
   const row = await db()
     .prepare(
-      "SELECT u.id,u.email,u.name,u.password,u.totp,u.totp_pending,u.totp_counter,u.mfa,u.phone,u.verified,u.disabled,u.avatar_updated,u.timezone, s.hash AS session_hash, s.id AS session_id, s.verified AS session_verified FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND u.disabled=0",
+      "SELECT u.id,u.email,u.name,u.password,u.totp,u.totp_pending,u.totp_counter,u.mfa,u.phone,u.verified,u.disabled,u.avatar_updated,u.timezone, s.hash AS session_hash, s.id AS session_id, s.last_seen, s.verified AS session_verified FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND u.disabled=0",
     )
     .bind(await digest(token), Date.now())
     .first<
@@ -62,24 +62,28 @@ export async function session(req: Request, pending = false) {
         session_hash: string;
         session_id: string;
         session_verified: number;
+        last_seen: number;
       }
     >();
   if (!row || (!pending && !row.session_verified)) return null;
-  const metadata = requestDevice(req);
-  await db()
-    .prepare(
-      "UPDATE sessions SET last_seen=?,ip=?,city=?,region=?,country=? WHERE hash=? AND last_seen<?",
-    )
-    .bind(
-      Date.now(),
-      metadata.ip,
-      metadata.city,
-      metadata.region,
-      metadata.country,
-      row.session_hash,
-      Date.now() - 300000,
-    )
-    .run();
+  const seenBefore = Date.now() - 300000;
+  if (row.last_seen < seenBefore) {
+    const metadata = requestDevice(req);
+    await db()
+      .prepare(
+        "UPDATE sessions SET last_seen=?,ip=?,city=?,region=?,country=? WHERE hash=? AND last_seen<?",
+      )
+      .bind(
+        Date.now(),
+        metadata.ip,
+        metadata.city,
+        metadata.region,
+        metadata.country,
+        row.session_hash,
+        seenBefore,
+      )
+      .run();
+  }
   return row;
 }
 export async function securityEvent(
@@ -150,9 +154,17 @@ export async function rate(
   identifier = "",
   max = 12,
 ) {
-  const key = await digest(
+  await countAttempt(
     `${action}:${req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}:${identifier}`,
+    max,
   );
+}
+/** Limite por conta: trocar de rede não libera novas tentativas de código. */
+export async function accountRate(action: string, userId: string, max = 20) {
+  await countAttempt(`${action}:account:${userId}`, max);
+}
+async function countAttempt(source: string, max: number) {
+  const key = await digest(source);
   const row = await db()
     .prepare(
       "INSERT INTO limits (key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN limits.expires<? THEN 1 ELSE limits.count+1 END, expires=CASE WHEN limits.expires<? THEN excluded.expires ELSE limits.expires END RETURNING count",

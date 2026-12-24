@@ -1,8 +1,5 @@
 import { bucket } from "../../../../lib/storage";
-import {
-  withOwner,
-  setDatabaseContext,
-} from "../../../../lib/database-context";
+import { withOwner, beginScoped } from "../../../../lib/database-context";
 import { observe } from "../../../../lib/observability";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 
@@ -73,8 +70,7 @@ async function handlePOST(req: Request) {
         });
         const client = await postgres().connect();
         try {
-          await client.query("BEGIN");
-          await setDatabaseContext(client);
+          await beginScoped(client);
           await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
             user.id,
           ]);
@@ -151,8 +147,7 @@ async function handlePOST(req: Request) {
         // Lock the reservation so a concurrent completion cannot lose its finalized blob.
         const client = await postgres().connect();
         try {
-          await client.query("BEGIN");
-          await setDatabaseContext(client);
+          await beginScoped(client);
           await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
             user.id,
           ]);
@@ -227,8 +222,7 @@ async function handlePOST(req: Request) {
       }
       const client = await postgres().connect();
       try {
-        await client.query("BEGIN");
-        await setDatabaseContext(client);
+        await beginScoped(client);
         await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
           user.id,
         ]);

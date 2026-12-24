@@ -277,7 +277,8 @@ export async function commitRestore(user: User, body: unknown) {
       );
     // Restore presentation choices only; consent and notification authorization are never imported.
     if (source.preferences) {
-      const { navigationPreferenceSchema } = await import("../../navigation");
+      const { navigationPreferenceSchema } =
+        await import("../../navigation-schema");
       const candidate = Object.fromEntries(
         Object.entries(source.preferences).filter(([key]) =>
           [

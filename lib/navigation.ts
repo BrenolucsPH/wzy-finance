@@ -1,4 +1,3 @@
-import { z } from "zod";
 export const navigationLabels = [
   "Visão geral",
   "Transações",
@@ -45,20 +44,6 @@ export type NavigationPreferences = {
   sidebarPinned: NavigationLabel[];
   guideDismissed: boolean;
 };
-const unique = (items: string[]) => new Set(items).size === items.length;
-export const navigationPreferenceSchema = z.object({
-  sidebarOrder: z
-    .array(z.enum(navigationLabels))
-    .length(navigationLabels.length)
-    .refine(unique)
-    .optional(),
-  sidebarPinned: z
-    .array(z.enum(navigationLabels))
-    .max(4)
-    .refine(unique)
-    .optional(),
-  guideDismissed: z.boolean().optional(),
-});
 export function normalizeNavigation(value: unknown): NavigationPreferences {
   const p =
     value && typeof value === "object"

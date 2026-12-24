@@ -1,6 +1,6 @@
 import { Pool as LocalPool } from "pg";
 import { Pool, type PoolClient } from "@neondatabase/serverless";
-import { setDatabaseContext } from "./database-context";
+import { beginScoped } from "./database-context";
 import { AsyncLocalStorage } from "node:async_hooks";
 const reads = new AsyncLocalStorage<PoolClient>();
 export async function consistentRead<T>(operation: () => Promise<T>) {
@@ -8,8 +8,7 @@ export async function consistentRead<T>(operation: () => Promise<T>) {
   const client = await postgres().connect();
   try {
     await assertTestSchema(client);
-    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    await setDatabaseContext(client);
+    await beginScoped(client, " ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const result = await reads.run(client, operation);
     await client.query("COMMIT");
     return result;
@@ -136,8 +135,7 @@ export class Statement {
     const client = await postgres().connect();
     try {
       await assertTestSchema(client);
-      await client.query("BEGIN");
-      await setDatabaseContext(client);
+      await beginScoped(client);
       const result = await client.query(sql(this.query), this.values);
       await client.query("COMMIT");
       return { results: rows<T>(result.rows) };
@@ -155,8 +153,7 @@ export class Statement {
     const client = await postgres().connect();
     try {
       await assertTestSchema(client);
-      await client.query("BEGIN");
-      await setDatabaseContext(client);
+      await beginScoped(client);
       if (this.locks.user) {
         const owner = await client.query(
           "SELECT id,disabled FROM users WHERE id=$1 FOR UPDATE",
@@ -212,8 +209,7 @@ export const database = {
     const client = await postgres().connect();
     try {
       await assertTestSchema(client);
-      await client.query("BEGIN");
-      await setDatabaseContext(client);
+      await beginScoped(client);
       const results = [];
       for (const statement of statements) {
         const result = await client.query(
@@ -241,8 +237,7 @@ export async function transaction<T>(
   const client = await postgres().connect();
   try {
     await assertTestSchema(client);
-    await client.query("BEGIN");
-    await setDatabaseContext(client);
+    await beginScoped(client);
     const result = await operation(client);
     await client.query("COMMIT");
     return result;

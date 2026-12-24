@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { confirmSecondFactor } from "../../../lib/modules/account/second-factor";
 import { observe } from "../../../lib/observability";
 import { handleRecords } from "../../../lib/modules/records/handler";
 import { z } from "zod";
@@ -12,6 +14,7 @@ import {
   digest,
   random,
   rate,
+  accountRate,
   encrypt,
   decrypt,
   totpSecret,
@@ -167,7 +170,13 @@ async function handler(req: Request) {
           u?.password ||
           "$2b$12$LsbcSiuhtMzKsrtxSYJfKeceC9VZd03IzMPRpiEyFDTrLHYYdkchy";
         const valid = await passwordMatch(body.password, hash);
-        if (u && !valid) await securityEvent(req, u.id, "login_failed");
+        // Depois da resposta, para o tempo não revelar se o email existe.
+        if (u && !valid)
+          after(() =>
+            securityEvent(req, u.id, "login_failed").catch(() =>
+              console.error("Security event was not recorded"),
+            ),
+          );
         if (!u || !valid || u.disabled)
           return fail("Email ou senha incorretos.", 401);
         return json({ user: u.mfa ? null : expose(u), mfa: u.mfa }, 200, {
@@ -184,31 +193,40 @@ async function handler(req: Request) {
           .prepare("SELECT * FROM users WHERE email=?")
           .bind(emailAddress)
           .first<User>();
-        if (u) {
-          const token = random();
-          await db().batch([
-            db()
-              .prepare("DELETE FROM challenges WHERE user_id=? AND kind=?")
-              .bind(u.id, "reset"),
-            db()
-              .prepare(
-                "INSERT INTO challenges (id,user_id,kind,hash,expires) VALUES (?,?,?,?,?)",
-              )
-              .bind(
-                crypto.randomUUID(),
-                u.id,
-                "reset",
-                await digest(token),
-                Date.now() + 3600000,
-              ),
-          ]);
-          const origin = runtime.APP_ORIGIN || new URL(req.url).origin;
-          await email(
-            u.email,
-            "Redefina sua senha no WZY",
-            `Recebemos um pedido de recuperação de senha. Use este link em até 1 hora: ${origin}/?reset=${encodeURIComponent(token)}\nSe você não fez o pedido, ignore esta mensagem.`,
-          );
-        }
+        // Mesma resposta e mesmo tempo, exista ou não uma conta com este email.
+        if (u)
+          after(async () => {
+            try {
+              const token = random();
+              await db().batch([
+                db()
+                  .prepare("DELETE FROM challenges WHERE user_id=? AND kind=?")
+                  .bind(u.id, "reset"),
+                db()
+                  .prepare(
+                    "INSERT INTO challenges (id,user_id,kind,hash,expires) VALUES (?,?,?,?,?)",
+                  )
+                  .bind(
+                    crypto.randomUUID(),
+                    u.id,
+                    "reset",
+                    await digest(token),
+                    Date.now() + 3600000,
+                  ),
+              ]);
+              const origin = runtime.APP_ORIGIN || new URL(req.url).origin;
+              await email(
+                u.email,
+                "Redefina sua senha no WZY",
+                `Recebemos um pedido de recuperação de senha. Use este link em até 1 hora: ${origin}/?reset=${encodeURIComponent(token)}\nSe você não fez o pedido, ignore esta mensagem.`,
+              );
+            } catch (error) {
+              console.error(
+                "Password recovery email failed",
+                error instanceof Error ? error.message : "Error",
+              );
+            }
+          });
         return json({
           message:
             "Se o email estiver cadastrado, enviaremos as instruções de recuperação.",
@@ -289,45 +307,14 @@ async function handler(req: Request) {
           .prepare("SELECT * FROM users WHERE id=?")
           .bind(c.user_id)
           .first<User>();
-        if (u?.mfa) {
-          if (u.mfa === "email") {
-            const check = await db()
-              .prepare(
-                "DELETE FROM challenges WHERE user_id=? AND kind=? AND hash=? AND expires>? RETURNING id",
-              )
-              .bind(
-                u.id,
-                "reset-email",
-                await digest(String(body.code || "")),
-                Date.now(),
-              )
-              .first();
-            if (!check)
-              return fail(
-                "Envie e confirme o código de verificação recebido por email.",
-              );
-          } else if (u.mfa === "sms") {
-            if (!u.phone || !(await sms(u.phone, String(body.code || ""))))
-              return fail("Confirme o código recebido por SMS.");
-          } else {
-            const counter = await verifyTotp(
-              await decrypt(u.totp!),
-              String(body.code || ""),
-              u.totp_counter,
-            );
-            if (!counter)
-              return fail(
-                "Informe um código válido do aplicativo autenticador.",
-              );
-            const claimed = await db()
-              .prepare(
-                "UPDATE users SET totp_counter=? WHERE id=? AND totp_counter<?",
-              )
-              .bind(counter, u.id, counter)
-              .run();
-            if (!claimed.meta.changes) return fail("Código já utilizado.");
-          }
-        }
+        if (!u || u.disabled)
+          return fail("O link expirou ou já foi utilizado.");
+        const refused = await confirmSecondFactor(
+          u,
+          String(body.code || ""),
+          "reset-email",
+        );
+        if (refused) return fail(refused);
         const claimed = await db()
           .prepare("DELETE FROM challenges WHERE id=? RETURNING id")
           .bind(c.id)
@@ -339,6 +326,7 @@ async function handler(req: Request) {
             .bind(await passwordHash(body.password), c.user_id),
           db().prepare("DELETE FROM sessions WHERE user_id=?").bind(c.user_id),
         ]);
+        await securityEvent(req, c.user_id, "password_reset");
         return json({ message: "Senha atualizada. Entre novamente." }, 200, {
           "Set-Cookie": cookie(req, ""),
         });
@@ -455,6 +443,7 @@ async function handler(req: Request) {
         const enable = path.endsWith("enable");
         if (enable && (!u.session_verified || u.mfa))
           return fail("Ação não permitida.", 403);
+        if (!enable) await accountRate("second-factor", u.id);
         const mode = enable ? String(body.mode) : u.mfa;
         if (!mode) return fail("Método inválido.");
         const code = String(body.code || "");
@@ -567,30 +556,8 @@ async function handler(req: Request) {
           !(await passwordMatch(body.password, u.password))
         )
           return fail("Confirme sua senha.");
-        if (u.mfa === "totp") {
-          const c = await verifyTotp(
-            await decrypt(u.totp!),
-            String(body.code || ""),
-            u.totp_counter,
-          );
-          if (!c) return fail("Confirme um código válido do autenticador.");
-        } else if (u.mfa === "email") {
-          const c = await db()
-            .prepare(
-              "DELETE FROM challenges WHERE user_id=? AND kind=? AND hash=? AND expires>? RETURNING id",
-            )
-            .bind(
-              u.id,
-              "mfa-email",
-              await digest(String(body.code || "")),
-              Date.now(),
-            )
-            .first();
-          if (!c) return fail("Confirme o código recebido por email.");
-        } else if (u.mfa === "sms") {
-          if (!u.phone || !(await sms(u.phone, String(body.code || ""))))
-            return fail("Confirme o código recebido por SMS.");
-        }
+        const refused = await confirmSecondFactor(u, String(body.code || ""));
+        if (refused) return fail(refused);
         await db().batch([
           db()
             .prepare(
@@ -606,7 +573,6 @@ async function handler(req: Request) {
       }
     }
     return await handleRecords(req, u, path, method, body);
-    return fail("Operação não encontrada.", 404);
   } catch (e) {
     const s = String(e);
     if (/MANAGED_MOVEMENT_IMMUTABLE|CLOSED_INVOICE_IMMUTABLE/.test(s))

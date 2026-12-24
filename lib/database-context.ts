@@ -15,22 +15,40 @@ export function withOwner<T>(userId: string, operation: () => Promise<T>) {
 export function withSystem<T>(operation: () => Promise<T>) {
   return context.run({ system: true }, operation);
 }
-export async function setDatabaseContext(client: {
-  query: (sql: string, values?: unknown[]) => Promise<unknown>;
-}) {
-  const current = context.getStore();
+function runtimeRole() {
   const role = process.env.WZY_TEST_SCHEMA
     ? process.env.WZY_TEST_SCHEMA + "_runtime"
     : "wzy_runtime";
   if (!/^wzy_(?:runtime|qa_[a-f0-9]{32}_runtime)$/.test(role))
     throw Error("INVALID_DATABASE_ROLE");
-  await client.query(`SET LOCAL ROLE "${role}"`);
+  return role;
+}
+type ScopedClient = {
+  query: (sql: string) => Promise<unknown>;
+  escapeLiteral: (value: string) => string;
+};
+/**
+ * Abre a transação já com o papel restrito e o dono dos dados definidos.
+ * Tudo segue em uma única ida ao banco; antes eram três por consulta.
+ */
+export async function beginScoped(client: ScopedClient, mode = "") {
+  if (!["", " ISOLATION LEVEL REPEATABLE READ READ ONLY"].includes(mode))
+    throw Error("INVALID_TRANSACTION_MODE");
+  const current = context.getStore(),
+    settings = {
+      role: runtimeRole(),
+      "wzy.user_id": current?.userId || "",
+      "wzy.system": current?.system ? "1" : "0",
+      "wzy.request_id": requests.getStore() || "",
+      "wzy.enforce_context": "1",
+    };
   await client.query(
-    "SELECT set_config('wzy.user_id',$1,true),set_config('wzy.system',$2,true),set_config('wzy.request_id',$3,true),set_config('wzy.enforce_context','1',true)",
-    [
-      current?.userId || "",
-      current?.system ? "1" : "0",
-      requests.getStore() || "",
-    ],
+    `BEGIN${mode};SELECT ` +
+      Object.entries(settings)
+        .map(
+          ([name, value]) =>
+            `set_config('${name}',${client.escapeLiteral(value)},true)`,
+        )
+        .join(","),
   );
 }

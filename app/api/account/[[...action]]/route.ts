@@ -1,11 +1,16 @@
 import { observe } from "../../../../lib/observability";
 import sharp from "sharp";
+import { confirmSecondFactor } from "../../../../lib/modules/account/second-factor";
+import { eraseAccount } from "../../../../lib/modules/account/erase";
 import {
   db,
   session,
   securityEvent,
   cookie,
   rate,
+  accountRate,
+  passwordMatch,
+  isAdministrator,
 } from "../../../../lib/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -143,6 +148,27 @@ async function handle(req: Request) {
     if (text.length > 10000) return fail("Conteúdo muito grande.", 413);
     const body = JSON.parse(text || "{}");
     await rate(req, "account-change", u.id, 30);
+    if (path === "delete") {
+      await accountRate("account-delete", u.id, 6);
+      if (isAdministrator(u))
+        return fail(
+          "Contas de administrador não podem ser excluídas por aqui. Retire a permissão primeiro.",
+          403,
+        );
+      if (body.confirmation !== "EXCLUIR")
+        return fail("Digite EXCLUIR para confirmar.");
+      if (
+        typeof body.password !== "string" ||
+        !(await passwordMatch(body.password, u.password))
+      )
+        return fail("Senha incorreta.", 403);
+      const refused = await confirmSecondFactor(u, String(body.code || ""));
+      if (refused) return fail(refused, 403);
+      await eraseAccount(u.id);
+      return json({ message: "Sua conta e seus dados foram excluídos." }, 200, {
+        "Set-Cookie": cookie(req, ""),
+      });
+    }
     if (path === "profile") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
       if (!name || name.length > 100 || /[\x00-\x1f\x7f]/.test(name))
@@ -209,6 +235,8 @@ async function handle(req: Request) {
     if (String(e).includes("RATE_LIMIT"))
       return fail("Muitas tentativas. Aguarde alguns minutos.", 429);
     if (e instanceof SyntaxError) return fail("Pedido inválido.");
+    if (/(EMAIL|SMS|ENCRYPTION)_UNAVAILABLE/.test(String(e)))
+      return fail("A verificação em duas etapas está indisponível.", 503);
     console.error(
       "Account operation failed",
       e instanceof Error ? e.name : "Error",

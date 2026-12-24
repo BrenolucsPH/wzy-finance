@@ -3,11 +3,8 @@ import { classify } from "../../../../lib/domain/classification";
 import { listRules } from "../../../../lib/modules/workspace/categories";
 import { financialExport } from "../../../../lib/modules/backups/export";
 import { observe } from "../../../../lib/observability";
-import {
-  withOwner,
-  setDatabaseContext,
-} from "../../../../lib/database-context";
-import { navigationPreferenceSchema } from "../../../../lib/navigation";
+import { withOwner, beginScoped } from "../../../../lib/database-context";
+import { navigationPreferenceSchema } from "../../../../lib/navigation-schema";
 import { openBackup } from "../../../../lib/vault-crypto";
 import { db, session, rate, digest } from "../../../../lib/server";
 import { postgres } from "../../../../lib/postgres";
@@ -463,8 +460,7 @@ async function handle(req: Request) {
               .schema !== process.env.WZY_TEST_SCHEMA
           )
             throw Error("TEST_SCHEMA_ISOLATION_FAILED");
-          await client.query("BEGIN");
-          await setDatabaseContext(client);
+          await beginScoped(client);
           await client.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
             u.id,
           ]);
